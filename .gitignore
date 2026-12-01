@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+
+# Secrets: commit .env.example, never .env
+.env
+.env.*
+!.env.example
+
+# Run outputs and model weights stay out of git
+runs/
+outputs/
+*.ckpt
+*.safetensors
