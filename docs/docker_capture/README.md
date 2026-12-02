@@ -191,3 +191,7 @@ SIGTERM给予收尾、Compose等待90秒。断电/强杀导致的不完整段必
 不使用 Docker 的 Linux 宿主部署见 [uv 快速部署](UV.md)。两种入口不能同时启动真实录制。
 
 命名更新：源码与文档目录使用 `docker_capture`。既有数据/状态中的 `portable-status.json`、schema 与身份字段保留兼容，不需要迁移原始数据。原 Linux 回执记录的是更名前的测试，不代表本次重新部署。
+
+## 更新后的运行依赖
+
+Docker 与 uv 的共同数据布局、当前版本边界和只读检查见 [统一采集合同](../CAPTURE_CONTRACT.md)。厂商运行镜像 v0.4.0 已被观察到，但与 SDK v0.4.1 的对应及 guard/reader ABI 尚未核准；本发布不宣称已兼容或上线。

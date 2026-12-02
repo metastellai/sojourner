@@ -37,3 +37,11 @@ Last updated: 2026-12-02
 - Renamed deploy/docs paths to `docker_capture` and updated commands, links and uv asset packaging.
 - Existing status filenames and data/schema keys remain compatible; no runtime deployment.
 - Rename checks: 21 tests, wheel build, unchanged Compose/.env bytes and original PNG hash.
+
+## Current-chain compatibility review
+
+- Shared Docker/uv contract and local finished-episode SQLite inspection; metadata claims are separate from storage observations.
+- Vendor runtime v0.4.0 observed; target SDK v0.4.1 mapping/ABI remains UNVERIFIED. Pinned recorder/web baseline retained.
+- Missing external guard evidence is reported; doctor returns nonzero on failure. No live installation or control changes.
+
+- [本轮 Docker/uv 隔离回归](docs/VALIDATION_20261202.md)
