@@ -185,3 +185,7 @@ SIGTERM给予收尾、Compose等待90秒。断电/强杀导致的不完整段必
 [模拟Compose](../../deploy/portable_capture/compose.fixture.yaml)使用network=none、默认private PID、private IPC、domain193/localhost、独立测试目录；没有真实输入、SSH或设备挂载。取得配套私有镜像/固定外部源后可运行`./capture fixture-test`。测试回执区分历史镜像基线与本次源码/挂载验证，不把合成图像当真实相机或训练数据。
 
 当前固定合同是SDK v0.3.0；目标v0.4.1的私有.so、guard、reader及ROS接口ABI仍未证实。详见[依赖与兼容性](DEPENDENCIES.md)。不在Git分发SDK，不安装升级，不恢复遥操。
+
+## uv 原生版
+
+不使用 Docker 的 Linux 宿主部署见 [uv 快速部署](UV.md)。两种入口不能同时启动真实录制。

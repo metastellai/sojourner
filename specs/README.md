@@ -8,3 +8,5 @@ Copy [000-template.md](000-template.md) to `NNN-short-title.md`. Keep it to abou
 page, and update it when the plan changes.
 
 - [001-portable-capture-publication.md](001-portable-capture-publication.md): approved source-only publication and bind-mount contract.
+
+- [002-uv-capture.md](002-uv-capture.md): native uv CLI, external runtime contract and isolated fixtures.

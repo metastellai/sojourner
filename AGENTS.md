@@ -13,6 +13,7 @@ uv sync                      # setup
 uv run just check            # lint, format check and tests; CI runs the same
 uv run just fmt              # format and fix lint in place
 uv run just test -k <name>   # one test
+uv run just capture --help  # packaged uv capture CLI (native host runtime)
 ```
 
 Add repository-specific recipes to the `Justfile` and list them here, so agents and

@@ -4,7 +4,7 @@ What works today, how it was verified, and what is blocked. Agents and new team
 members read this after [AGENTS.md](AGENTS.md). Update it in the PR that changes
 it; history lives in git, not here.
 
-Last updated: YYYY-MM-DD
+Last updated: 2026-12-02
 
 ## Built
 
@@ -25,3 +25,9 @@ Last updated: YYYY-MM-DD
 - Added source-only capture packaging, new-host bind examples and the original workflow PNG.
 - Robot/SDK/Pico components remain external; the default does not enable SDK/Mink or motion.
 - SDK v0.4.1 and real-target hardware remain unqualified; publication checks are recorded separately.
+
+## Native uv capture
+
+- `sojourner-capture` packages init/doctor/run/status/stop and explicit isolated fixture commands.
+- Docker remains available; both reuse the same fixed external recorder/web and adapter.
+- No live robot deployment or SDK v0.4.1 qualification. See [uv guide](docs/portable_capture/UV.md) and its test receipt.

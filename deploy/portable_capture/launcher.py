@@ -11,6 +11,9 @@ import time
 from pathlib import Path
 
 ROOT = Path("/opt/capture")
+CONFIG = Path("/config")
+WEB_HOST = "0.0.0.0"
+WEB_PORT = 8878
 DATA = Path("/data")
 STATE = DATA / "portable-status.json"
 REC = ROOT / "profiles/recorder"
@@ -69,7 +72,7 @@ def verify_sources():
 
 
 def doctor():
-    cfg = read("/config/host.json")
+    cfg = read(CONFIG / "host.json")
     issues = []
     result = {
         "configuration_present": bool(cfg),
@@ -133,7 +136,7 @@ print(json.dumps({'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().
             "print(json.dumps({'boot_id':"
             "Path('/proc/sys/kernel/random/boot_id').read_text().strip()}))",
         )
-        attestation = read("/config/external-readiness.json")
+        attestation = read(CONFIG / "external-readiness.json")
         result["factory_self_check_evidence"] = attestation
         if not (
             attestation.get("schema") == "cruzr_external_factory_confirmation_v1"
@@ -246,9 +249,9 @@ def recorder():
     sys.argv = [
         "teleop_blackbox",
         "--root",
-        "/data/episodes",
+        str(DATA / "episodes"),
         "--project",
-        "/opt/capture/model",
+        str(ROOT / "model"),
         "--record-mode",
         "manual-b",
         "--keep",
@@ -274,7 +277,7 @@ def web():
     status.NativeStatusCache.__init__.__defaults__ = (status.read_robot_status, time.monotonic)
     from cruzr_pico.web import serve
 
-    serve(Path("/data/episodes"), "0.0.0.0", 8878)
+    serve(DATA / "episodes", WEB_HOST, WEB_PORT)
 
 
 def supervise():
