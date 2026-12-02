@@ -1,0 +1,430 @@
+"""Packaging adapter for the pinned production recorder. No control publisher or auto Start."""
+
+import hashlib
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path("/opt/capture")
+DATA = Path("/data")
+STATE = DATA / "portable-status.json"
+REC = ROOT / "profiles/recorder"
+WEB = ROOT / "profiles/web"
+NATIVE = ROOT / "native_p6000"
+SCHEMA = "cruzr_portable_capture_v1"
+
+
+def atomic(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+    tmp.replace(path)
+
+
+def read(path):
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def ssh(host, code):
+    p = subprocess.run(
+        [
+            "ssh",
+            "-n",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=4",
+            host,
+            "python3 -c " + __import__("shlex").quote(code),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=12,
+    )
+    if p.returncode:
+        raise RuntimeError("external SSH read failed: " + host)
+    return json.loads(p.stdout)
+
+
+def verify_sources():
+    if (
+        hashlib.sha256((ROOT / "model/cruzr_s2_v1.urdf").read_bytes()).hexdigest()
+        != "06083544f182b9336ad6f40040a5a79955c19897cb0b78d9f597888dce0c2fa0"
+    ):
+        raise RuntimeError("canonical factory URDF differs")
+    for label, folder in [("recorder", REC), ("web", WEB), ("native_p6000", NATIVE)]:
+        spec = read(folder / "SOURCE_ORIGIN.json")
+        for name, item in spec["files"].items():
+            if hashlib.sha256((folder / name).read_bytes()).hexdigest() != item["sha256"]:
+                raise RuntimeError("source changed: " + label + "/" + name)
+    return True
+
+
+def doctor():
+    cfg = read("/config/host.json")
+    issues = []
+    result = {
+        "configuration_present": bool(cfg),
+        "target_sdk": "0.4.1",
+        "target_sdk_compatibility": "UNVERIFIED",
+        "production_control": "vendor_so/manipulation_controller",
+        "auto_start": False,
+    }
+    if not cfg:
+        return {"ok": False, "issues": ["config/host.json missing"], **result}
+    if cfg.get("installed_sdk") != "0.3.0":
+        issues.append(
+            "unverified_vendor_ABI: current pinned profile supports only audited 0.3.0; "
+            "0.4.1 must be qualified separately"
+        )
+    # No native_session import, ROSA client, service call, docker start, or remote write.
+    code = """import json,subprocess,hashlib,time;from pathlib import Path
+app='walker-motion.manipulation_robot_app-1'
+p=subprocess.run(['docker','inspect',app,'--format','{{json .State}}'],
+                 capture_output=True,text=True)
+g=Path('/tmp/cruzr_native_motion_guard/status.json');i=Path('/tmp/cruzr_native_motion_guard/identity.json')
+def read(p):
+ try:return json.loads(p.read_text())
+ except (OSError,ValueError):return {}
+image=subprocess.run(['docker','inspect',app,'--format','{{.Config.Image}}'],
+                     capture_output=True,text=True).stdout.strip()
+print(json.dumps({'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
+                  'now_monotonic_ns':time.monotonic_ns(),
+                  'app':json.loads(p.stdout) if p.returncode==0 else {},
+                  'image':image,'guard':read(g),'identity':read(i)}))"""
+    try:
+        motion = ssh("walker@192.168.11.2", code)
+        result["motion"] = motion
+        if "v0.3.0" not in motion.get("image", ""):
+            issues.append("external factory image version not the audited 0.3.0")
+        guard = motion["guard"]
+        identity = motion["identity"]
+        age = motion["now_monotonic_ns"] - guard.get("monotonic_ns", 0)
+        if not motion["app"].get("Running"):
+            issues.append("external robot_app not running")
+        if (
+            identity.get("boot_id") != motion["boot_id"]
+            or identity.get("runtime_guard_sha256")
+            != "ea3e4530dc687563e634888a3c242a7075f955a804fcfad3193512bd55cbac4d"
+        ):
+            issues.append(
+                "external current-boot/guard release identity differs from audited ac013b profile"
+            )
+        if not (
+            0 <= age < 1_000_000_000
+            and guard.get("writer_ready") is True
+            and guard.get("pid") == identity.get("namespace_pid")
+            and guard.get("start_ticks") == identity.get("start_ticks")
+        ):
+            issues.append("external guarded writer identity/readiness unverified")
+        if guard.get("fault") is True:
+            issues.append("external guard reports fault; no clearing attempted")
+        result["vision"] = ssh(
+            "walker@192.168.11.3",
+            "import json;from pathlib import Path;"
+            "print(json.dumps({'boot_id':"
+            "Path('/proc/sys/kernel/random/boot_id').read_text().strip()}))",
+        )
+        attestation = read("/config/external-readiness.json")
+        result["factory_self_check_evidence"] = attestation
+        if not (
+            attestation.get("schema") == "cruzr_external_factory_confirmation_v1"
+            and attestation.get("verification_method") == "operator_factory_UI_confirmation"
+            and attestation.get("self_check") == "passed"
+            and attestation.get("motion_boot_id") == motion["boot_id"]
+            and attestation.get("vision_boot_id") == result["vision"]["boot_id"]
+        ):
+            issues.append(
+                "factory self-check not confirmed for the current board boots; "
+                "SSH alone is not a pass"
+            )
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired):
+        issues.append("external board evidence unavailable")
+    try:
+        sys.path[:0] = [str(REC / "src"), str(REC / "src/cruzr_pico/recording")]
+        from input_channel import guard_status
+
+        source = guard_status()
+        result["input_source_id"] = source["source_id"]
+        age = time.monotonic_ns() - source["updated_monotonic_ns"]
+        if not 0 <= age < 2_000_000_000:
+            issues.append("host guarded input backend status stale")
+    except (OSError, ValueError, KeyError, TypeError):
+        issues.append("host guarded input backend identity unavailable")
+    return {**result, "ok": not issues, "issues": issues}
+
+
+def readonly_reader_adapter():
+    import native_reader_deploy as deploy
+
+    def check():
+        spec = read(REC / "src/cruzr_pico/recording/native_reader_manifest.json")
+        deploy.validate_manifest_sources(spec)
+        for host, entry in spec["hosts"].items():
+            path = deploy.runtime_binary(entry)
+            expected = entry["binary_sha256"]
+            ans = ssh(
+                host,
+                "import json,hashlib;from pathlib import Path;"
+                'print(json.dumps({"sha256":hashlib.sha256(Path('
+                + repr(path)
+                + ").read_bytes()).hexdigest()}))",
+            )
+            if ans.get("sha256") != expected:
+                raise RuntimeError("preinstalled reader differs; auto-restore disabled")
+        return spec
+
+    def launch(entry, inner):
+        path = deploy.runtime_binary(entry)
+        return (
+            "import os,hashlib;from pathlib import Path\nassert hashlib.sha256(Path("
+            + repr(path)
+            + ").read_bytes()).hexdigest()=="
+            + repr(entry["binary_sha256"])
+            + "\nos.execvp('docker',['docker','exec','-i','walker-ros.ros2-1','bash','-lc',"
+            + repr(inner)
+            + "])"
+        )
+
+    deploy.prepare_readers = check
+    deploy.launch_code = launch
+    return check
+
+
+def recorder():
+    verify_sources()
+    sys.path[:0] = [str(REC / "src"), str(REC / "src/cruzr_pico/recording")]
+    readonly_reader_adapter()
+    import teleop_blackbox
+
+    class RawOnlyProcesses:
+        def __getattr__(self, name):
+            return getattr(subprocess, name)
+
+        def Popen(self, args, *a, **kw):
+            if "/home/ubuntu/miaoyi/cruzr_native_replay/upper22_gateway.py" in args:
+                print(
+                    json.dumps(
+                        {
+                            "event": "portable_raw_only",
+                            "derived_preview": "not_launched",
+                            "reason": "offline export is a separate host workflow",
+                        }
+                    ),
+                    flush=True,
+                )
+                return None
+            return subprocess.Popen(args, *a, **kw)
+
+    teleop_blackbox.subprocess = RawOnlyProcesses()
+    original_identity = teleop_blackbox.identity_snapshot
+
+    def mapped_identity(project):
+        value = original_identity(project)
+        model = ROOT / "model/cruzr_s2_v1.urdf"
+        value["model"] = {
+            "resolved_path": str(model),
+            "sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
+        }
+        value["portable_adapter"] = {
+            "sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            "raw_only": True,
+            "model_role": "unchanged canonical URDF identity, no IK/FK or reference reset",
+        }
+        return value
+
+    teleop_blackbox.identity_snapshot = mapped_identity
+    # Source remains byte-identical. Adapter adds no trigger, publisher or mode switch.
+    sys.argv = [
+        "teleop_blackbox",
+        "--root",
+        "/data/episodes",
+        "--project",
+        "/opt/capture/model",
+        "--record-mode",
+        "manual-b",
+        "--keep",
+        "0",
+        "--camera-profile",
+        "three-color",
+        "--live-pico-new",
+        "--no-auto-export",
+        "--dataset-python",
+        "/usr/bin/python3",
+    ]
+    teleop_blackbox.main()
+
+
+def web():
+    sys.path[:0] = [str(WEB / "src")]
+    # Original dashboard's remote status query is replaced with the supervisor's read-only snapshot.
+    import cruzr_pico.native_dashboard_status as status
+
+    status.read_robot_status = lambda: (
+        read(STATE).get("dependencies", {}).get("motion", {}).get("guard", {})
+    )
+    status.NativeStatusCache.__init__.__defaults__ = (status.read_robot_status, time.monotonic)
+    from cruzr_pico.web import serve
+
+    serve(Path("/data/episodes"), "0.0.0.0", 8878)
+
+
+def supervise():
+    verify_sources()
+    DATA.mkdir(exist_ok=True)
+    (DATA / "episodes").mkdir(exist_ok=True)
+    stopping = threading.Event()
+    children = []
+    for sig in [signal.SIGINT, signal.SIGTERM]:
+        signal.signal(sig, lambda *_: stopping.set())
+    result = {"ok": False, "issues": ["checking external dependencies"]}
+    next_check = 0
+    children_started_wall_ns = 0
+    # Live mode is never used in isolation tests. Deployment performs read-only prerequisites only.
+    try:
+        while not stopping.is_set():
+            if time.monotonic() >= next_check:
+                try:
+                    result = doctor()
+                except Exception as e:
+                    result = {
+                        "ok": False,
+                        "issues": ["dependency check failed: " + type(e).__name__],
+                    }
+                next_check = time.monotonic() + 30
+            if result["ok"] and not children:
+                children_started_wall_ns = time.time_ns()
+                children = [
+                    subprocess.Popen([sys.executable, "-B", __file__, mode], start_new_session=True)
+                    for mode in ["recorder", "web"]
+                ]
+            dead = [p.returncode for p in children if p.poll() is not None]
+            if dead:
+                raise RuntimeError("capture child exited: " + str(dead))
+            record_status = read(DATA / "episodes/status.json")
+            recorder_ready = bool(
+                children
+                and record_status.get("pid") == children[0].pid
+                and children_started_wall_ns <= record_status.get("updated_wall_ns", 0)
+                and 0 <= time.time_ns() - record_status.get("updated_wall_ns", 0) < 5_000_000_000
+            )
+            atomic(
+                STATE,
+                {
+                    "schema": SCHEMA,
+                    "updated_wall_ns": time.time_ns(),
+                    "phase": "capture_standby_manual_Start_B"
+                    if recorder_ready and result["ok"]
+                    else "dependency_wait"
+                    if not children
+                    else "recorder_starting"
+                    if result["ok"]
+                    else "dependency_degraded",
+                    "ready": bool(recorder_ready and result["ok"]),
+                    "dependencies": result,
+                    "recording": read(DATA / "episodes/status.json").get("recording", False),
+                    "auto_start": False,
+                    "children": [p.pid for p in children],
+                    "profile": "recorder_d26aa2de_web_eae99338",
+                    "readiness_scope": "processes and external prerequisites; "
+                    "input/topic coverage and episode completeness are separate",
+                    "raw_source_age_s": record_status.get("capture_age_s", {}),
+                    "target_sdk_compatibility": "UNVERIFIED",
+                    "simulation_only": os.environ.get("CRUZR_CAPTURE_FIXTURE") == "1",
+                },
+            )
+            stopping.wait(1)
+    finally:
+        for p in children:
+            if p.poll() is None:
+                os.killpg(p.pid, signal.SIGTERM)
+        deadline = time.monotonic() + 70
+        for p in children:
+            try:
+                p.wait(timeout=max(1, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                raise RuntimeError(
+                    "graceful stop incomplete; preserve data and inspect session.json"
+                ) from None
+        atomic(
+            STATE,
+            {
+                "schema": SCHEMA,
+                "phase": "stopped",
+                "ready": False,
+                "updated_wall_ns": time.time_ns(),
+                "auto_start": False,
+            },
+        )
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "supervise"
+    if mode == "health":
+        s = read(STATE)
+        return (
+            0
+            if s.get("ready") is True
+            and 0 <= time.time_ns() - s.get("updated_wall_ns", 0) < 10_000_000_000
+            else 1
+        )
+    if mode == "doctor":
+        print(json.dumps(doctor(), ensure_ascii=False, indent=2))
+        return 0
+    if mode == "verify":
+        verify_sources()
+        print("fixed source SHA256 verified")
+        return 0
+    if mode == "recorder":
+        recorder()
+    elif mode == "web":
+        web()
+    elif mode == "fixture":
+        if os.environ.get("ROS_DOMAIN_ID") != "193" or os.environ.get("ROS_LOCALHOST_ONLY") != "1":
+            raise SystemExit("fixture requires isolated localhost domain193")
+        sys.path[:0] = [str(REC / "tests"), str(REC / "src")]
+        import tempfile
+
+        import isolated_recording
+
+        original = tempfile.mkdtemp
+
+        def marked_temp(**kw):
+            folder = original(dir="/data", **kw)
+            atomic(
+                Path(folder) / "SIMULATION_ONLY.json",
+                {"simulation_only": True, "robot_connected": False, "not_training_data": True},
+            )
+            return folder
+
+        tempfile.mkdtemp = marked_temp
+        isolated_recording.main()
+    elif mode == "fixture-supervise":
+        if os.environ.get("ROS_DOMAIN_ID") != "193" or os.environ.get("ROS_LOCALHOST_ONLY") != "1":
+            raise SystemExit("simulation standby requires isolated localhost domain193")
+        os.environ["CRUZR_CAPTURE_FIXTURE"] = "1"
+        globals()["doctor"] = lambda: {
+            "ok": True,
+            "simulation_only": True,
+            "robot_connected": False,
+            "issues": [],
+            "source": "explicit fixture, no external check claimed",
+        }
+        supervise()
+    elif mode == "supervise":
+        supervise()
+    else:
+        raise SystemExit("unknown mode")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

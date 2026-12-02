@@ -54,3 +54,13 @@ specs/                          specs for contract changes (copy 000-template.md
 - Every hardware boundary has a fake, so CI never needs the robot.
 
 Rules: [AGENTS.md](AGENTS.md) and [docs/dev-process.md](docs/dev-process.md).
+
+## Portable CRUZR capture host
+
+Source, mount examples and operator instructions: [portable capture](docs/portable_capture/README.md).
+External SDK/model/runtime inputs are documented; no private binary, data or image archive is included.
+
+![Boot, factory self-check, robot_app and capture workflow](docs/portable_capture/assets/boot-to-capture.png)
+
+The image is preserved byte-for-byte. Its experimental right-hand branch is explanatory only and is
+not enabled by the portable container. See the guide for the actual startup boundary.

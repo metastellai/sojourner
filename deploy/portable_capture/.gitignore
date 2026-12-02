@@ -1,0 +1,11 @@
+.env
+IMAGE.env
+SHA256SUMS
+config/
+data/
+ssh/
+test-data/
+images/
+*.tar
+*.tar.gz
+__pycache__/

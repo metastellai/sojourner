@@ -9,7 +9,7 @@ How humans and coding agents work in this repository.
    PR description is enough.
 2. **Plan**: steps and verification points, written before large changes.
 3. **Branch**: one branch per slice, named `<type>/<short-topic>` (for example
-   `feat/episode-export`). Push at least daily and open a draft PR early, so the
+   `feature/episode-export`). Push at least daily and open a draft PR early, so the
    work is visible and backed up.
 4. **Implement**: small commits, one intent each.
 5. **Verify**: `uv run just check`, plus domain checks (data validation, sim runs,
@@ -29,11 +29,12 @@ Short imperative subject, under 72 characters
 - What changed and why, one bullet per point.
 - What is not done, or only partly verified.
 
-Co-Authored-By: <agent> <noreply@...>
 ```
 
-Keep the trailer an agent adds to its commits. It tells reviewers which code an
-agent wrote, which the review rule depends on.
+Use full branch type names such as `feature/`, rather than abbreviations.
+Do not add automated AI co-author attribution. Keep the authenticated user as the
+configured author and committer unless the user explicitly requests otherwise.
+Independent review is still required for agent-written code.
 
 ## Specs and ADRs
 

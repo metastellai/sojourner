@@ -6,3 +6,5 @@ Maintained guides. Keep each one current; superseded plans live in git history.
 - [hardware.md](hardware.md): robot and workstation access, fakes, safety rules.
 - [adr/](adr/README.md): architecture decision records.
 - [specs](../specs/README.md): specs for contract changes.
+
+- [portable_capture/README.md](portable_capture/README.md): source-only capture container, mounts and workflow PNG.

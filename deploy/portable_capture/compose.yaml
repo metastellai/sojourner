@@ -1,0 +1,48 @@
+name: cruzr-capture
+services:
+  capture:
+    image: ${CAPTURE_IMAGE:?Set immutable image from IMAGE.env}
+    pull_policy: never
+    user: "${CAPTURE_UID:-1000}:${CAPTURE_GID:-1000}"
+    network_mode: host
+    pid: host
+    userns_mode: host
+    ipc: private
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+    init: false
+    stop_grace_period: 90s
+    pids_limit: 256
+    mem_limit: 3g
+    cpus: 2
+    environment:
+      ROS_DOMAIN_ID: "0"
+      ROS_LOCALHOST_ONLY: "0"
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      FASTRTPS_DEFAULT_PROFILES_FILE: /config/dds.xml
+    volumes:
+      - type: bind
+        source: ${CAPTURE_DATA_DIR:?Set host data directory}
+        target: /data
+      - type: bind
+        source: ${CAPTURE_CONFIG_DIR:?Set host config directory}
+        target: /config
+        read_only: true
+      - type: bind
+        source: ${CAPTURE_NATIVE_HOST_DIR:?Set guarded host input backend state root}
+        target: /host-native
+        read_only: true
+      - type: bind
+        source: ${CAPTURE_SSH_DIR:?Set dedicated SSH key and known_hosts directory}
+        target: /run/ssh
+        read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m,mode=1777
+      - /run/user/1000:rw,nosuid,nodev,size=16m,mode=0700,uid=1000,gid=1000
+    healthcheck:
+      test: [CMD, /usr/bin/python3, -B, /opt/capture/launcher.py, health]
+      interval: 10s
+      timeout: 3s
+      retries: 3

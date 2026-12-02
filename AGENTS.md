@@ -26,7 +26,8 @@ Details: [docs/dev-process.md](docs/dev-process.md).
    or public API. Write a short spec in `specs/` first and confirm it before coding.
    Other work needs only an issue or the PR description.
 2. **Plan**: Write a short plan (steps + verification points) before large changes.
-3. **Small changes**: One intent per commit and per PR. Push the branch at least daily.
+3. **Small changes**: One intent per commit and per PR. Use full branch types such as
+   `feature/`. Push the branch at least daily; do not add automatic AI co-author attribution.
 4. **Verify**: Run `just check` and the relevant domain checks; paste the output. Do
    not claim success without it.
 5. **Review**: Independent review before merge. No self-merge of agent-written code.

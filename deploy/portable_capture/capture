@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if [[ -f IMAGE.env ]]; then set -a; source IMAGE.env; set +a; fi
+if [[ -f .env ]]; then set -a; source .env; set +a; fi
+check_image() {
+  actual=$(docker image inspect "$CAPTURE_IMAGE" --format '{{.Id}}')
+  [[ "$actual" == "$IMAGE_ID" || "$actual" == "${IMAGE_CONFIG_ID:-$IMAGE_ID}" ]] || { echo 'Loaded image ID differs from IMAGE.env; import the sealed image first.' >&2; exit 2; }
+}
+compose() { docker compose --env-file .env -f compose.yaml "$@"; }
+case "${1:-help}" in
+  init)
+    mkdir -p config data/episodes ssh test-data
+    [[ -f config/host.json ]] || cp config.example/host.json config/host.json
+    [[ -f config/dds.xml ]] || cp config.example/dds.xml config/dds.xml
+    if [[ ! -f .env ]]; then
+      printf 'CAPTURE_DATA_DIR=%q\nCAPTURE_CONFIG_DIR=%q\nCAPTURE_SSH_DIR=%q\nCAPTURE_NATIVE_HOST_DIR=%q\nCAPTURE_TEST_DATA_DIR=%q\n' "$PWD/data" "$PWD/config" "$PWD/ssh" '/srv/cruzr-host/native-input' "$PWD/test-data" > .env
+    fi
+    echo 'Review .env, config/host.json, config/dds.xml and dedicated SSH files. No service started.' ;;
+  import)
+    sha256sum -c SHA256SUMS
+    gzip -dc images/cruzr-capture-host.docker.tar.gz | docker load
+    check_image ;;
+  up) check_image; compose up -d --no-build ;;
+  stop) compose stop --timeout 90 ;;
+  down) compose down --timeout 90 ;;
+  status) compose ps; compose exec -T capture /usr/bin/python3 -c 'from pathlib import Path; print(Path("/data/portable-status.json").read_text())' ;;
+  logs) compose logs --tail 100 -f ;;
+  doctor) check_image; compose run --rm --no-deps capture doctor ;;
+  fixture-test)
+    check_image
+    docker compose --env-file .env -f compose.fixture.yaml up --no-build --abort-on-container-exit --exit-code-from capture ;;
+  *) echo 'Usage: ./capture init | import | up | status | logs | stop | down | doctor | fixture-test' ;;
+esac
