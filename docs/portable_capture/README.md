@@ -25,10 +25,10 @@ cd /srv/cruzr-capture
 
 完整包带匹配的`IMAGE.env`、镜像和内部SHA清单；不要把“完整交付包”直接传给`docker load`。`capture import`会加载其中的Docker镜像文件。
 
-**只有Git代码：**当前内容在`feature/portable-capture`分支/PR，尚未合入main。先获取代码，再另外取得批准的单镜像文件，或按[构建说明](DEPENDENCIES.md)提供固定外部输入构建：
+**只有Git代码：**当前内容在`feature/uv-capture`分支/PR，尚未合入main。先获取代码，再另外取得批准的单镜像文件，或按[构建说明](DEPENDENCIES.md)提供固定外部输入构建：
 
 ```bash
-git clone --branch feature/portable-capture --single-branch https://github.com/metastellai/sojourner.git
+git clone --branch feature/uv-capture --single-branch https://github.com/metastellai/sojourner.git
 sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0750 /srv/cruzr-capture
 cp -a sojourner/deploy/portable_capture/. /srv/cruzr-capture/
 cd /srv/cruzr-capture
