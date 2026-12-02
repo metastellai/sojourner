@@ -45,3 +45,9 @@ Last updated: 2026-12-02
 - Missing external guard evidence is reported; doctor returns nonzero on failure. No live installation or control changes.
 
 - [本轮 Docker/uv 隔离回归](docs/VALIDATION_20261202.md)
+
+## PR baselines
+
+- PR #3 targets main and includes the shared Docker publication history plus the native uv entry.
+- PR #4 targets #3 and preserves the Docker directory rename. Both require independent review.
+- Deployment instructions use the maintained branch; superseded branch history remains in both successors.
