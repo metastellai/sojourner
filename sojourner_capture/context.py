@@ -9,7 +9,7 @@ SCHEMA = "sojourner_uv_capture_v1"
 
 
 def asset(name):
-    source = Path(__file__).resolve().parents[1] / "deploy/portable_capture" / name
+    source = Path(__file__).resolve().parents[1] / "deploy/docker_capture" / name
     if source.is_file():
         return source
     return Path(str(importlib.resources.files("sojourner_capture") / "_assets" / name))

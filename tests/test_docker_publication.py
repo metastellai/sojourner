@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE = ROOT / "deploy" / "portable_capture"
-DOCS = ROOT / "docs" / "portable_capture"
+MODULE = ROOT / "deploy" / "docker_capture"
+DOCS = ROOT / "docs" / "docker_capture"
 
 
 def test_original_png_and_relative_readme_link():
@@ -14,7 +14,7 @@ def test_original_png_and_relative_readme_link():
     png = DOCS / "assets" / "boot-to-capture.png"
     assert hashlib.sha256(png.read_bytes()).hexdigest() == lock["png_sha256"]
     assert png.stat().st_size == lock["png_bytes"]
-    assert "(docs/portable_capture/assets/boot-to-capture.png)" in (ROOT / "README.md").read_text()
+    assert "(docs/docker_capture/assets/boot-to-capture.png)" in (ROOT / "README.md").read_text()
 
 
 def test_linux_receipt_matches_actual_published_compose_and_example():

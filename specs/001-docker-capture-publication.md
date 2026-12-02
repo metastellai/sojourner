@@ -1,4 +1,4 @@
-# Portable capture publication
+# Docker capture publication
 
 Scope: publish the user-approved existing container packaging as source, new-host examples,
 documentation and the original final workflow PNG. Do not distribute private SDK/model/runtime
@@ -16,4 +16,4 @@ GitHub commit/tree and downloaded PNG blob with local bytes.
 
 Not qualified: a new full production image built from this public commit, real-target hardware,
 SDK v0.4.1 ABI or automated official factory self-check status. See the
-[receipt](../docs/portable_capture/TEST_RECEIPT.md).
+[receipt](../docs/docker_capture/TEST_RECEIPT.md).

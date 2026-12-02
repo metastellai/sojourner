@@ -9,7 +9,7 @@ from unittest.mock import patch
 GUARD_SHA = "ea3e4530dc687563e634888a3c242a7075f955a804fcfad3193512bd55cbac4d"
 
 spec = importlib.util.spec_from_file_location(
-    "portable_launcher", Path(__file__).resolve().parents[1] / "deploy/portable_capture/launcher.py"
+    "portable_launcher", Path(__file__).resolve().parents[1] / "deploy/docker_capture/launcher.py"
 )
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)

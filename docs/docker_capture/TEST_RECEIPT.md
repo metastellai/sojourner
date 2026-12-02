@@ -4,7 +4,7 @@
 
 ## 本次待发布Compose与路径示例
 
-实际执行[verify_mounts.py](../../deploy/portable_capture/verify_mounts.py)，消费本次[compose.yaml](../../deploy/portable_capture/compose.yaml)及[.env.example](../../deploy/portable_capture/.env.example)，通过`docker compose config --format json`解析真实绑定；不是手写另一份挂载表后声称验证过。
+实际执行[verify_mounts.py](../../deploy/docker_capture/verify_mounts.py)，消费本次[compose.yaml](../../deploy/docker_capture/compose.yaml)及[.env.example](../../deploy/docker_capture/.env.example)，通过`docker compose config --format json`解析真实绑定；不是手写另一份挂载表后声称验证过。
 
 执行位置为已获准Linux Docker隔离环境，不在CI连接工作站。使用已存在的批准Linux镜像，仅以Python标准库写合成SQLite；测试覆盖层将网络设none、PID/user namespace设默认private、入口替换为合成fixture、关闭健康检查。**四个bind及其RW/RO模式不覆盖**；没有真实配置、凭据、设备、输入后端或生产数据挂载。
 
@@ -23,7 +23,7 @@
 可在单独授权、无生产数据的Linux环境复现（镜像需自行提供）：
 
 ```bash
-python3 deploy/portable_capture/verify_mounts.py \
+python3 deploy/docker_capture/verify_mounts.py \
   --image your-approved-local-linux-image \
   --work /srv/test/brand-new-empty-mount-case
 ```

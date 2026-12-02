@@ -17,5 +17,5 @@ argv; stopping uses pidfd. Locks prevent duplicate supervisors for one root. Oth
 services must be stopped by the operator before real capture. Fixtures are explicit, localhost
 only and marked synthetic, and are tested without network or production mounts.
 
-See [spec](../../specs/002-uv-capture.md), [operator guide](../portable_capture/UV.md) and
-[test receipt](../portable_capture/UV_TEST_RECEIPT.md). No production service is enabled here.
+See [spec](../../specs/002-uv-capture.md), [operator guide](../docker_capture/UV.md) and
+[test receipt](../docker_capture/UV_TEST_RECEIPT.md). No production service is enabled here.

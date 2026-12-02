@@ -1,8 +1,8 @@
-# 0001: Keep the portable capture host separate from robot control
+# 0001: Keep the Docker capture host separate from robot control
 
 Status: proposed in this PR; runtime qualification remains separate.
 
-The portable entry packages the fixed production recorder/web profiles through explicitly supplied
+The Docker entry packages the fixed production recorder/web profiles through explicitly supplied
 external build inputs. Robot boards, factory self-check, robot_app, private SDK/model binaries and
 the host Pico/desktop input stack remain external. The repository contains source and examples,
 not credentials, device observations, image archives or data.
@@ -14,5 +14,5 @@ default path even though the preserved explanatory PNG also illustrates that his
 
 This boundary permits source review and isolated filesystem tests without a robot. It does not
 claim a bare-machine installation or SDK v0.4.1 ABI qualification. See the
-[usage guide](../portable_capture/README.md) and
-[dependency matrix](../portable_capture/DEPENDENCIES.md).
+[usage guide](../docker_capture/README.md) and
+[dependency matrix](../docker_capture/DEPENDENCIES.md).
