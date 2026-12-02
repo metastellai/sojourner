@@ -10,3 +10,7 @@ Maintained guides. Keep each one current; superseded plans live in git history.
 - [portable_capture/README.md](portable_capture/README.md): source-only capture container, mounts and workflow PNG.
 
 - [Native uv capture](portable_capture/UV.md): Linux host deployment and external ABI requirements.
+
+- [统一采集合同与升级边界](CAPTURE_CONTRACT.md): Docker/uv raw data layout, version evidence and offline inspection.
+
+- [本轮 Docker/uv 隔离回归](VALIDATION_20261202.md)

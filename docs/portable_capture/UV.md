@@ -127,3 +127,7 @@ fixture-run 是监督/网页/录制待机测试，不能作为真实外部依赖
 
 uv 官方说明：[system-site-packages](https://docs.astral.sh/uv/reference/cli/#uv-venv--system-site-packages)、
 [项目运行与同步](https://docs.astral.sh/uv/concepts/projects/run/)。
+
+## 与 Docker 的一致性
+
+共同数据合同与升级核验见 [统一采集合同](../CAPTURE_CONTRACT.md)。新增 `contract` / `inspect` 为本地诊断；不启动 ROS 节点或第二套录制。未知新 ABI 仍不授予实际运行许可。

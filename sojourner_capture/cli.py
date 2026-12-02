@@ -35,6 +35,7 @@ def doctor(root, *, external=False):
         "auto_Start": False,
         "target_sdk": "0.4.1",
         "target_sdk_ABI": "UNVERIFIED",
+        "full_chain_accepted": False,
     }
     try:
         cfg = load(root)
@@ -47,6 +48,7 @@ def doctor(root, *, external=False):
             "Target vendor/guard/reader ABI not qualified; config cannot grant acceptance"
         )
     module = common(root, cfg)
+    result["capture_contract"] = module.capture_contract()
     try:
         module.verify_sources()
         result["fixed_source_verified"] = True
@@ -84,6 +86,9 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path.home() / ".local/share/sojourner-capture")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("init")
+    sub.add_parser("contract")
+    inspect = sub.add_parser("inspect")
+    inspect.add_argument("episode", type=Path)
     check = sub.add_parser("doctor")
     check.add_argument(
         "--external", action="store_true", help="Explicit bounded read-only board checks"
@@ -154,6 +159,15 @@ def main(argv=None):
         print("SIGTERM sent to matching owned uv supervisor; wait for stopped status")
         return 0
     cfg = load(root)
+    if args.command in ["contract", "inspect"]:
+        module = common(root, cfg)
+        result = (
+            module.capture_contract()
+            if args.command == "contract"
+            else module.inspect_episode(args.episode)
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result.get("ok", True) else 2
     fixture = args.command in ["fixture", "fixture-run"]
     if sys.platform != "linux" or sys.version_info[:2] != (3, 10):
         parser.error("Use approved Linux system CPython 3.10; no interpreter auto-upgrade")

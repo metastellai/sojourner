@@ -31,3 +31,11 @@ Last updated: 2026-12-02
 - `sojourner-capture` packages init/doctor/run/status/stop and explicit isolated fixture commands.
 - Docker remains available; both reuse the same fixed external recorder/web and adapter.
 - No live robot deployment or SDK v0.4.1 qualification. See [uv guide](docs/portable_capture/UV.md) and its test receipt.
+
+## Current-chain compatibility review
+
+- Shared Docker/uv contract and local finished-episode SQLite inspection; metadata claims are separate from storage observations.
+- Vendor runtime v0.4.0 observed; target SDK v0.4.1 mapping/ABI remains UNVERIFIED. Pinned recorder/web baseline retained.
+- Missing external guard evidence is reported; doctor returns nonzero on failure. No live installation or control changes.
+
+- [本轮 Docker/uv 隔离回归](docs/VALIDATION_20261202.md)

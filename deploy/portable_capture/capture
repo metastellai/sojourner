@@ -27,8 +27,10 @@ case "${1:-help}" in
   status) compose ps; compose exec -T capture /usr/bin/python3 -c 'from pathlib import Path; print(Path("/data/portable-status.json").read_text())' ;;
   logs) compose logs --tail 100 -f ;;
   doctor) check_image; compose run --rm --no-deps capture doctor ;;
+  contract) check_image; compose run --rm --no-deps capture contract ;;
+  inspect) check_image; compose run --rm --no-deps capture inspect "/data/episodes/${2:?Set episode directory name}" ;;
   fixture-test)
     check_image
     docker compose --env-file .env -f compose.fixture.yaml up --no-build --abort-on-container-exit --exit-code-from capture ;;
-  *) echo 'Usage: ./capture init | import | up | status | logs | stop | down | doctor | fixture-test' ;;
+  *) echo 'Usage: ./capture init | import | up | status | logs | stop | down | doctor | contract | inspect EPISODE | fixture-test' ;;
 esac

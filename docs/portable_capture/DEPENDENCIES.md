@@ -51,3 +51,7 @@ printf 'CAPTURE_IMAGE=%s\nIMAGE_ID=%s\n' "$IMAGE_REF" "$IMAGE_ID" > deploy/porta
 - 已准备未上线的自动接续包是独立资产，未混入默认源。换SDK或guard父版本后须重新校验实际库SHA、资源/接口、reader和最终写入器；不改旧manifest冒充已验收。
 
 迁移到真实电脑、实际Pico/B/夹爪/相机/时钟覆盖、另一Docker版本以及v0.4.1 ABI均需后续核验。本次Git发布不安装厂商升级、不启生产开机服务、不连接机器人写入。
+
+## 2026-12-02 版本重核
+
+运行镜像 v0.4.0、目标 SDK v0.4.1 和 adapter 0.3.0 基线分层记录；不能互相替代。来源与验收要求见 [统一采集合同](../CAPTURE_CONTRACT.md)。原始固定 recorder/web 源仍保留其指纹；没有导入 SDK/Mink 工作台或厂商私有包。

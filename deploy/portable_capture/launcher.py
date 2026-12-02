@@ -71,11 +71,106 @@ def verify_sources():
     return True
 
 
+def capture_contract():
+    """One source for Docker/uv; a contract is not a live acceptance receipt."""
+    return {
+        "schema": "sojourner_capture_contract_v1",
+        "profile": "native_raw_manual_b",
+        "recorder_source_sha256": (
+            "d26aa2de8124e82a2a6ee45407f78e1d853385e44ff977da4f7817b61e5e6aa1"
+        ),
+        "qualified_adapter_baseline": "0.3.0",
+        "observed_vendor_runtime": "0.4.0",
+        "observed_runtime_ABI": "UNVERIFIED",
+        "target_sdk": "0.4.1",
+        "target_sdk_ABI": "UNVERIFIED",
+        "runtime_to_sdk_version_mapping": "UNVERIFIED",
+        "controller": "manipulation_controller",
+        "layout": ["session.json", "raw/*.db3", "camera_raw/*.db3"],
+        "rgb_cameras": ["stereo", "wrist_left", "wrist_right"],
+        "depth_promised": False,
+        "raw_only": True,
+        "automatic_Start_or_B": False,
+        "standby_is_full_chain_acceptance": False,
+        "foreign_sdk_bags": "different contract; no automatic conversion or acceptance",
+    }
+
+
+def inspect_episode(folder):
+    """Explicit local-only inspection. Never imports ROS or opens a network socket."""
+    import sqlite3
+    from contextlib import closing
+
+    folder = Path(folder).resolve()
+    meta = read(folder / "session.json")
+    report = {
+        "contract": capture_contract(),
+        "metadata_present": bool(meta),
+        "metadata_claims": {
+            k: meta.get(k)
+            for k in [
+                "phase",
+                "data_complete",
+                "demonstration_complete",
+                "stop_reason",
+                "writer_error",
+            ]
+        },
+        "storage": [],
+        "issues": [],
+        "full_chain_accepted": False,
+        "evidence_scope": "local metadata and SQLite only; no self-check/Start/B/boot acceptance",
+    }
+    if meta.get("phase") != "finished":
+        report["issues"].append("not a confirmed finished native episode; no database scan")
+        report["ok"] = False
+        return report
+    groups = {name: sorted((folder / name).glob("*.db3")) for name in ["raw", "camera_raw"]}
+    for group, files in groups.items():
+        if not files:
+            report["issues"].append("missing " + group + " SQLite files")
+        for path in files:
+            row = {"group": group, "file": path.name, "bytes": path.stat().st_size}
+            wal = path.with_name(path.name + "-wal")
+            if wal.exists() and wal.stat().st_size:
+                row["error"] = "uncheckpointed_wal"
+                report["issues"].append(group + "/" + path.name + " has WAL; closed state unproven")
+                report["storage"].append(row)
+                continue
+            try:
+                with closing(
+                    sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True, timeout=1)
+                ) as db:
+                    deadline = time.monotonic() + 30
+                    db.set_progress_handler(
+                        lambda deadline=deadline: time.monotonic() > deadline, 20000
+                    )
+                    row["integrity"] = db.execute("PRAGMA quick_check").fetchone()[0]
+                    row["topics"] = [
+                        {"name": name, "count": count, "first_ns": first, "last_ns": last}
+                        for name, count, first, last in db.execute(
+                            "SELECT t.name,count(m.id),min(m.timestamp),max(m.timestamp) "
+                            "FROM topics t LEFT JOIN messages m ON t.id=m.topic_id GROUP BY t.id"
+                        )
+                    ]
+                    if row["integrity"] != "ok":
+                        report["issues"].append(group + "/" + path.name + " integrity failed")
+            except sqlite3.Error as exc:
+                row["error"] = type(exc).__name__
+                report["issues"].append(group + "/" + path.name + " scan failed or timed out")
+            report["storage"].append(row)
+    report["ok"] = not report["issues"]
+    report["metadata_is_storage_proof"] = False
+    return report
+
+
 def doctor():
     cfg = read(CONFIG / "host.json")
     issues = []
     result = {
         "configuration_present": bool(cfg),
+        "capture_contract": capture_contract(),
+        "full_chain_accepted": False,
         "target_sdk": "0.4.1",
         "target_sdk_compatibility": "UNVERIFIED",
         "production_control": "vendor_so/manipulation_controller",
@@ -149,7 +244,7 @@ print(json.dumps({'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().
                 "factory self-check not confirmed for the current board boots; "
                 "SSH alone is not a pass"
             )
-    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired):
+    except (RuntimeError, OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
         issues.append("external board evidence unavailable")
     try:
         sys.path[:0] = [str(REC / "src"), str(REC / "src/cruzr_pico/recording")]
@@ -160,7 +255,7 @@ print(json.dumps({'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().
         age = time.monotonic_ns() - source["updated_monotonic_ns"]
         if not 0 <= age < 2_000_000_000:
             issues.append("host guarded input backend status stale")
-    except (OSError, ValueError, KeyError, TypeError):
+    except (ImportError, OSError, ValueError, KeyError, TypeError):
         issues.append("host guarded input backend identity unavailable")
     return {**result, "ok": not issues, "issues": issues}
 
@@ -371,6 +466,15 @@ def supervise():
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "supervise"
+    if mode == "contract":
+        print(json.dumps(capture_contract(), indent=2))
+        return 0
+    if mode == "inspect":
+        if len(sys.argv) != 3:
+            raise SystemExit("inspect requires a local finished episode directory")
+        result = inspect_episode(sys.argv[2])
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 2
     if mode == "health":
         s = read(STATE)
         return (
@@ -380,8 +484,9 @@ def main():
             else 1
         )
     if mode == "doctor":
-        print(json.dumps(doctor(), ensure_ascii=False, indent=2))
-        return 0
+        result = doctor()
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 2
     if mode == "verify":
         verify_sources()
         print("fixed source SHA256 verified")

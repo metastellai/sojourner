@@ -34,7 +34,7 @@ def test_unknown_sdk_and_missing_native_abi_cannot_look_ready(tmp_path, monkeypa
     cfg = context.load(tmp_path)
     cfg["installed_sdk"] = "0.4.1"
     context.atomic(tmp_path / "config/host.json", cfg)
-    fake = SimpleNamespace(verify_sources=lambda: True, doctor=Mock())
+    fake = SimpleNamespace(verify_sources=lambda: True, doctor=Mock(), capture_contract=lambda: {})
     monkeypatch.setattr(cli, "common", lambda *_: fake)
     result = cli.doctor(tmp_path, external=True)
     assert not result["ok"]
