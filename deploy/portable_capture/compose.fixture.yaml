@@ -1,0 +1,30 @@
+# Separate test project; no robot network/SSH/host PID/production data mounts.
+name: cruzr-capture-fixture
+services:
+  capture:
+    image: ${CAPTURE_IMAGE:?Set immutable image}
+    pull_policy: never
+    command: [fixture]
+    user: "1000:1000"
+    network_mode: none
+    ipc: private
+    # Omit pid to use Docker default private PID namespace.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+    stop_grace_period: 90s
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    environment:
+      ROS_DOMAIN_ID: "193"
+      ROS_LOCALHOST_ONLY: "1"
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      FASTRTPS_DEFAULT_PROFILES_FILE: /opt/capture/fixture_dds.xml
+    volumes:
+      - type: bind
+        source: ${CAPTURE_TEST_DATA_DIR:?Set empty isolated test data directory}
+        target: /data
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=128m,mode=1777

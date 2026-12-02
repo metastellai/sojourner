@@ -19,3 +19,9 @@ Last updated: YYYY-MM-DD
 ## Next
 
 - Example: first real feature.
+
+## Portable capture publication
+
+- Added source-only capture packaging, new-host bind examples and the original workflow PNG.
+- Robot/SDK/Pico components remain external; the default does not enable SDK/Mink or motion.
+- SDK v0.4.1 and real-target hardware remain unqualified; publication checks are recorded separately.
