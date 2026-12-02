@@ -58,6 +58,7 @@ Rules: [AGENTS.md](AGENTS.md) and [docs/dev-process.md](docs/dev-process.md).
 ## Portable CRUZR capture host
 
 Source, mount examples and operator instructions: [portable capture](docs/portable_capture/README.md).
+New machine: [quick deployment](docs/portable_capture/README.md#新机器快速部署).
 External SDK/model/runtime inputs are documented; no private binary, data or image archive is included.
 
 ![Boot, factory self-check, robot_app and capture workflow](docs/portable_capture/assets/boot-to-capture.png)

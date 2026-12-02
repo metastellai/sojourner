@@ -1,5 +1,79 @@
 # 开机、自检到采集落盘
 
+## 新机器快速部署
+
+**最快方式是拿到已经批准的完整离线交付包，不在新电脑现场编译。GitHub只存源码/示例，没有镜像下载；仅clone仓库不能直接启动完整生产采集。**
+
+先满足三项前提：Linux/amd64已装rootful Docker及Compose；宿主已装正式Pico输入后端/桌面和B屏蔽包装；机器人两板已按厂商流程开机、自检并运行正式robot_app/reader。Docker不会替你安装这些外部依赖或恢复机器人。
+
+### 1. 获取交付物并放到新目录
+
+**有完整离线交付包（推荐）：**从项目维护方取得包和可信SHA清单，两者都不在此Git仓库。以下只用于目标新电脑上的新建空目录，不覆盖既有部署：
+
+```bash
+# 在交付包及其SHA清单所在目录，先核对维护方提供的校验值。
+sha256sum -c BUNDLE_SHA256.txt
+# 将下面文件名替换成维护方实际交付的完整包名。
+mkdir -p "$HOME/cruzr-capture-unpack"
+tar -xzf /path/to/approved-capture-bundle.tar.gz -C "$HOME/cruzr-capture-unpack"
+sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0750 /srv/cruzr-capture
+cp -a "$HOME/cruzr-capture-unpack/cruzr-capture-host/." /srv/cruzr-capture/
+cd /srv/cruzr-capture
+./capture import
+./capture init
+```
+
+完整包带匹配的`IMAGE.env`、镜像和内部SHA清单；不要把“完整交付包”直接传给`docker load`。`capture import`会加载其中的Docker镜像文件。
+
+**只有Git代码：**当前内容在`feature/portable-capture`分支/PR，尚未合入main。先获取代码，再另外取得批准的单镜像文件，或按[构建说明](DEPENDENCIES.md)提供固定外部输入构建：
+
+```bash
+git clone --branch feature/portable-capture --single-branch https://github.com/metastellai/sojourner.git
+sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0750 /srv/cruzr-capture
+cp -a sojourner/deploy/portable_capture/. /srv/cruzr-capture/
+cd /srv/cruzr-capture
+# 单镜像文件须先按维护方提供的可信SHA清单核验。
+docker load -i /path/to/approved-docker-image.tar.gz
+# 替换为上一步实际导入、已批准的镜像tag：
+IMAGE_REF=cruzr-capture-host:YOUR_APPROVED_TAG
+IMAGE_ID=$(docker image inspect "$IMAGE_REF" --format '{{.Id}}')
+printf 'CAPTURE_IMAGE=%s\nIMAGE_ID=%s\n' "$IMAGE_REF" "$IMAGE_ID" > IMAGE.env
+./capture init
+```
+
+不要执行缺少私有输入的`docker build .`，也不要使用不存在的公共镜像地址。没有批准镜像且没有固定构建输入时，需要先补齐交付物。
+
+### 2. 配置本机路径、权限和接入
+
+编辑`.env`，按下面[挂载表](#新电脑配置与挂载)设置数据、配置、SSH、真实宿主输入状态目录和UID/GID。编辑`config/dds.xml`中的本机采集IP及`config/host.json`；通过可信渠道配置`ssh/id_ed25519`和`ssh/known_hosts`，私钥0600且采集UID可读。
+
+数据目录须由采集UID拥有并可写；不要让root创建后用777补救。确认宿主Pico后端的原始B socket确实指向此数据根的`episodes/raw_input.sock`，不能只复制旧状态文件。当前默认资格是SDK v0.3.0；v0.4.1不能仅改配置宣称兼容。
+
+### 3. 只读核对，再进入待机
+
+```bash
+./capture doctor
+# 从只读核对结果取得当前motion/vision的boot UUID。
+# 操作者在厂商UI确认本次自检通过后，填写实际UUID和操作者：
+python3 confirm_external.py --motion-boot CURRENT_MOTION_BOOT_UUID --vision-boot CURRENT_VISION_BOOT_UUID --operator YOUR_NAME --confirm-passed
+./capture up
+./capture status
+```
+
+示例UUID/姓名必须替换。看到`capture_standby_manual_Start_B`且`ready=true`才是采集待机；`dependency_wait`就按缺项检查，不通过自动回零、切SDK或清fault解决。
+
+### 4. 人工Start、B采集和正常停止
+
+在正式桌面人工Start，右B第一次开始、第二次结束；网页地址为`http://目标采集主机:8878`。数据直接保存在宿主`$CAPTURE_DATA_DIR/episodes/teleop_*/`，不是容器内部临时文件。按段检查session.json、相机/状态时间覆盖和丢帧后，再认定是否采全。
+
+```bash
+# B结束、数据已收尾、正式桌面已停止遥操后：
+./capture stop
+```
+
+`./capture down`可移除容器，bind数据仍在。可选随开机启动见下文[开机启动](#正常停止与可选开机启动)，默认未启用。真实新电脑/Pico/相机仍须现场验收，不能拿隔离模拟或健康灯代替。
+
+
 ![CRUZR开机、自检、robot_app、人工Start与B录制最终流程](assets/boot-to-capture.png)
 
 PNG原始字节保留，SHA256为`2315f762397a1c8b79d3b43d651f61ace54426385728ac4400be900b06927578`。图右侧是已观察的实验路径，**不属于此容器的默认启动或构建输入**；图中的`passed=true`表达外部厂商自检通过，不是声称已实现官方自动自检查询。
