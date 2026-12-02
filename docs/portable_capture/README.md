@@ -78,6 +78,8 @@ python3 confirm_external.py --motion-boot CURRENT_MOTION_BOOT_UUID --vision-boot
 
 PNG原始字节保留，SHA256为`2315f762397a1c8b79d3b43d651f61ace54426385728ac4400be900b06927578`。图右侧是已观察的实验路径，**不属于此容器的默认启动或构建输入**；图中的`passed=true`表达外部厂商自检通过，不是声称已实现官方自动自检查询。
 
+原厂 PICO 的输入、模式切换与运动下发见 [CRUZR S2 原厂 PICO 遥操调用链](PICO_TELEOP.md)。
+
 本发布使用正式录制器与固定网页profile；容器内没有自研IK/SDK写入器。motion、vision、厂商开机/自检、原生robot_app及其guard/reader由外部系统提供。容器只读核对，通过后进入采集待机；人工Start在宿主正式桌面完成，右B开始/结束一段。自检未确认时等待依赖，不结束机器人任务。
 
 ## 发布范围与前提
