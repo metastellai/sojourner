@@ -100,7 +100,7 @@
 
 ## 验证范围与发布边界
 
-- 当前仓库检查：[Justfile](../Justfile)、[链接验证](../tests/test_repo_layout.py)、[共同合同回归](../tests/test_capture_contract.py)、[uv 检查](../tests/test_uv_capture.py)、[入口检查](../tests/test_portable_capture.py)。这些是源码/fixture 检查，不是现场验收。
+- 当前仓库检查：[Justfile](../Justfile)、[链接验证](../tests/test_repo_layout.py)、[共同合同回归](../tests/test_capture_contract.py)、[uv 检查](../tests/test_uv_capture.py)、[入口检查](../tests/test_docker_capture.py)。这些是源码/fixture 检查，不是现场验收。
 - 历史隔离实测：[共同回归](VALIDATION_20261202.md)、[Docker 挂载与发布回执](docker_capture/TEST_RECEIPT.md)、[uv 回执](docker_capture/UV_TEST_RECEIPT.md)。保留原日期和范围，不能把本次文档检查冒充重新构建或实机测试。
 - 禁网/隔离 IPC 的模拟录制、三 RGB、停止收尾和重建持久化已有证据；模拟段仍标 SIMULATION_ONLY，data_complete=false。未验证真实 Pico/夹爪/三相机、跨板时钟、新电脑冷启动和目标 SDK ABI。
 - [原厂 PICO 三图](docker_capture/PICO_TELEOP.md)用于解释厂商调用链；[开机到落盘 PNG](docker_capture/assets/boot-to-capture.png)含历史工作台支路，不属于默认采集入口。图片原字节保留。
