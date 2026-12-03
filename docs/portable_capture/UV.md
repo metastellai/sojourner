@@ -1,5 +1,7 @@
 # 新电脑：uv 原生采集入口
 
+需求与当前实现边界：[CRUZR S2 遥操与数采系统需求](../CRUZR_S2_TELEOP_CAPTURE_REQUIREMENTS.md)（13 项需求、外部职责与待验收项）。
+
 这是与 [Docker Compose 版](README.md) 并列的 **Linux 宿主运行方式**，不调用 Docker，
 不把 ROS、厂商 SDK 或 Pico 驱动变成 pip 包。默认仍是现役 raw-only 录制/网页，
 核对外部依赖后进入待机；人工桌面 Start、右 B 起停。不开 SDK/Mink，不恢复机器人。

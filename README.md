@@ -1,5 +1,7 @@
 # Embodied AI Agent Template
 
+需求与当前实现边界：[CRUZR S2 遥操与数采系统需求](docs/CRUZR_S2_TELEOP_CAPTURE_REQUIREMENTS.md)（13 项需求、外部职责与待验收项）。
+
 Starting point for an embodied AI / Physical AI repository: Python with uv and just,
 CI that really checks, and the files coding agents (Claude Code, Codex, Cursor) read
 first.

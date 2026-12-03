@@ -1,5 +1,7 @@
 # Docs
 
+需求与当前实现边界：[CRUZR S2 遥操与数采系统需求](CRUZR_S2_TELEOP_CAPTURE_REQUIREMENTS.md)（13 项需求、外部职责与待验收项）。
+
 Maintained guides. Keep each one current; superseded plans live in git history.
 
 - [dev-process.md](dev-process.md): branches, commits, PRs, review, quality gates.
