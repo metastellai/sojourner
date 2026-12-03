@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_capture_shell_init_from_clean_copy(tmp_path):
-    source = ROOT / "deploy/portable_capture"
+    source = ROOT / "deploy/docker_capture"
     shutil.copy2(source / "capture", tmp_path / "capture")
     shutil.copytree(source / "config.example", tmp_path / "config.example")
     result = subprocess.run(

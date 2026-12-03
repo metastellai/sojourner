@@ -27,12 +27,12 @@ cd /srv/cruzr-capture
 
 完整包带匹配的`IMAGE.env`、镜像和内部SHA清单；不要把“完整交付包”直接传给`docker load`。`capture import`会加载其中的Docker镜像文件。
 
-**只有Git代码：**当前内容在`feature/uv-capture`分支/PR，尚未合入main。先获取代码，再另外取得批准的单镜像文件，或按[构建说明](DEPENDENCIES.md)提供固定外部输入构建：
+**只有Git代码：**当前内容在`feature/docker-capture`分支/PR，尚未合入main。先获取代码，再另外取得批准的单镜像文件，或按[构建说明](DEPENDENCIES.md)提供固定外部输入构建：
 
 ```bash
-git clone --branch feature/uv-capture --single-branch https://github.com/metastellai/sojourner.git
+git clone --branch feature/docker-capture --single-branch https://github.com/metastellai/sojourner.git
 sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0750 /srv/cruzr-capture
-cp -a sojourner/deploy/portable_capture/. /srv/cruzr-capture/
+cp -a sojourner/deploy/docker_capture/. /srv/cruzr-capture/
 cd /srv/cruzr-capture
 # 单镜像文件须先按维护方提供的可信SHA清单核验。
 docker load -i /path/to/approved-docker-image.tar.gz
@@ -86,7 +86,7 @@ PNG原始字节保留，SHA256为`2315f762397a1c8b79d3b43d651f61ace54426385728ac
 
 ## 发布范围与前提
 
-[容器代码](../../deploy/portable_capture/README.md)已发布，**镜像、338MiB离线包、专有厂商二进制、原始采集和现场日志没有上传**。先取得内部批准镜像，或按[固定外部依赖](DEPENDENCIES.md)在Linux构建；不得把当前GitHub代码当成公开SDK分发包。测试范围见[验证回执](TEST_RECEIPT.md)。
+[容器代码](../../deploy/docker_capture/README.md)已发布，**镜像、338MiB离线包、专有厂商二进制、原始采集和现场日志没有上传**。先取得内部批准镜像，或按[固定外部依赖](DEPENDENCIES.md)在Linux构建；不得把当前GitHub代码当成公开SDK分发包。测试范围见[验证回执](TEST_RECEIPT.md)。
 
 - Linux/amd64、rootful Docker与Compose；原隔离基线为Engine29.7.2/Compose5.4.0。不要求GPU；Mac/Windows Desktop、ARM、rootless和另一台裸机尚未验收。
 - 宿主Pico驱动/原厂输入后端、正式桌面Start和B屏蔽包装已正确安装；头显配对、USB/udev/网络权限由宿主提供，不给容器透传全部设备。原始B经私有Unix socket交给录制器；不能换成实验XRoboToolkit/Mink。
@@ -97,7 +97,7 @@ PNG原始字节保留，SHA256为`2315f762397a1c8b79d3b43d651f61ace54426385728ac
 
 ## 新电脑配置与挂载
 
-假设把`deploy/portable_capture/`复制到目标电脑`/srv/cruzr-capture`。先提供批准镜像，并按实际`docker image inspect`结果填写本地`IMAGE.env`，不要提交这个文件：
+假设把`deploy/docker_capture/`复制到目标电脑`/srv/cruzr-capture`。先提供批准镜像，并按实际`docker image inspect`结果填写本地`IMAGE.env`，不要提交这个文件：
 
 ```bash
 cd /srv/cruzr-capture
@@ -128,7 +128,7 @@ CAPTURE_TEST_DATA_DIR=/srv/cruzr-capture/test-data
 | `CAPTURE_NATIVE_HOST_DIR` | `/host-native` | **RO** | 实际宿主输入guard状态/源码，宿主服务更新，容器只读 |
 | `CAPTURE_SSH_DIR` | `/run/ssh` | **RO** | 专用`id_ed25519`和可信`known_hosts`；私钥0600、采集UID可读 |
 
-这四项是bind挂载，不是容器匿名volume；模式与[实际发布Compose](../../deploy/portable_capture/compose.yaml)一致。根文件系统另设只读，`/tmp`等是临时tmpfs，不保存原始数据。host network服务DDS；host PID/user namespace用于原始输入SCM_CREDENTIALS核验；没有privileged、Docker socket或设备挂载。
+这四项是bind挂载，不是容器匿名volume；模式与[实际发布Compose](../../deploy/docker_capture/compose.yaml)一致。根文件系统另设只读，`/tmp`等是临时tmpfs，不保存原始数据。host network服务DDS；host PID/user namespace用于原始输入SCM_CREDENTIALS核验；没有privileged、Docker socket或设备挂载。
 
 在**目标新电脑**按实际UID/GID准备目录，例如：
 
@@ -182,17 +182,19 @@ python3 confirm_external.py --motion-boot 当前motion_UUID --vision-boot 当前
 
 SIGTERM给予收尾、Compose等待90秒。断电/强杀导致的不完整段必须保留异常标记，不能补造成功。迁移后不要复用旧许可或自动回放。
 
-默认restart=no，不安装开机服务。新目标机准备完成并获准后，可按[服务示例](../../deploy/portable_capture/cruzr-portable-capture.service.example)调整路径，再由管理员安装和enable；它只启动容器等待依赖，不替机器人自检或人工Start。发布/CI没有启用生产开机服务。
+默认restart=no，不安装开机服务。新目标机准备完成并获准后，可按[服务示例](../../deploy/docker_capture/cruzr-docker-capture.service.example)调整路径，再由管理员安装和enable；它只启动容器等待依赖，不替机器人自检或人工Start。发布/CI没有启用生产开机服务。
 
 ## 隔离验证与SDK边界
 
-[模拟Compose](../../deploy/portable_capture/compose.fixture.yaml)使用network=none、默认private PID、private IPC、domain193/localhost、独立测试目录；没有真实输入、SSH或设备挂载。取得配套私有镜像/固定外部源后可运行`./capture fixture-test`。测试回执区分历史镜像基线与本次源码/挂载验证，不把合成图像当真实相机或训练数据。
+[模拟Compose](../../deploy/docker_capture/compose.fixture.yaml)使用network=none、默认private PID、private IPC、domain193/localhost、独立测试目录；没有真实输入、SSH或设备挂载。取得配套私有镜像/固定外部源后可运行`./capture fixture-test`。测试回执区分历史镜像基线与本次源码/挂载验证，不把合成图像当真实相机或训练数据。
 
 当前固定合同是SDK v0.3.0；目标v0.4.1的私有.so、guard、reader及ROS接口ABI仍未证实。详见[依赖与兼容性](DEPENDENCIES.md)。不在Git分发SDK，不安装升级，不恢复遥操。
 
 ## uv 原生版
 
 不使用 Docker 的 Linux 宿主部署见 [uv 快速部署](UV.md)。两种入口不能同时启动真实录制。
+
+命名更新：源码与文档目录使用 `docker_capture`。既有数据/状态中的 `portable-status.json`、schema 与身份字段保留兼容，不需要迁移原始数据。原 Linux 回执记录的是更名前的测试，不代表本次重新部署。
 
 ## 更新后的运行依赖
 

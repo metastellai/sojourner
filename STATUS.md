@@ -20,7 +20,7 @@ Last updated: 2026-12-02
 
 - Example: first real feature.
 
-## Portable capture publication
+## Docker capture publication
 
 - Added source-only capture packaging, new-host bind examples and the original workflow PNG.
 - Robot/SDK/Pico components remain external; the default does not enable SDK/Mink or motion.
@@ -30,7 +30,13 @@ Last updated: 2026-12-02
 
 - `sojourner-capture` packages init/doctor/run/status/stop and explicit isolated fixture commands.
 - Docker remains available; both reuse the same fixed external recorder/web and adapter.
-- No live robot deployment or SDK v0.4.1 qualification. See [uv guide](docs/portable_capture/UV.md) and its test receipt.
+- No live robot deployment or SDK v0.4.1 qualification. See [uv guide](docs/docker_capture/UV.md) and its test receipt.
+
+## Docker naming
+
+- Renamed deploy/docs paths to `docker_capture` and updated commands, links and uv asset packaging.
+- Existing status filenames and data/schema keys remain compatible; no runtime deployment.
+- Rename checks: 21 tests, wheel build, unchanged Compose/.env bytes and original PNG hash.
 
 ## Current-chain compatibility review
 

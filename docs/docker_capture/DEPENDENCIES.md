@@ -5,7 +5,7 @@
 | 输入 | 固定契约/位置 | 为什么外置 |
 |---|---|---|
 | 当前生产项目源快照 | `--repo`下包含`real_robot/capture/pico/profiles/{recorder,web}`、`real_robot/control/manipulation/profiles/p6000`及各自SOURCE_ORIGIN/release；recorder d26aa2de、web eae99338 | 不能用模板repo或实验SDK/Mink替代；完整现场快照可能混有厂商/部署材料，不在本次发布范围 |
-| 唯一原厂URDF | 外部项目`cruzr_s2_description/urdf/cruzr_s2_v1/cruzr_s2_v1.urdf`；SHA见[软件锁](../../deploy/portable_capture/external-inputs.lock.json) | 原厂资产，不从图或零关节值生成派生模型 |
+| 唯一原厂URDF | 外部项目`cruzr_s2_description/urdf/cruzr_s2_v1/cruzr_s2_v1.urdf`；SHA见[软件锁](../../deploy/docker_capture/external-inputs.lock.json) | 原厂资产，不从图或零关节值生成派生模型 |
 | Linux/amd64源运行镜像 | 已核准本地缓存的固定image ID，含Ubuntu22.04/ROS Humble/Python3.10；默认ID见锁文件 | `extract_runtime.py`只取ROS/Python/ELF闭包，不分发私有基础镜像或其中仿真工程；若无权限/缓存须先取得批准输入，不能替换latest |
 | 已编译ROS消息install层 | `--interfaces`与`--imu-interfaces`参数指向已审计同版本目录 | 包括Quest、MC、夹爪、相机/IMU类型支持，不能仅pip安装rclpy后宣称齐全；源码/编译ABI须同目标平台 |
 | 宿主Pico/原厂输入可执行程序 | 正式安装与B屏蔽包装，图形/设备/USB或网络接入 | 专有二进制、配对和宿主权限不进Git；固定root后端/原始B身份由现役模块验证 |
@@ -19,7 +19,7 @@
 在获准的Linux/amd64 Docker构建机上（用户应有Docker权限），先提供上述固定外部源，选择一个全新的工作目录：
 
 ```bash
-python3 deploy/portable_capture/build.py \
+python3 deploy/docker_capture/build.py \
   --repo /srv/vendor/cruzr-s2-fixed-source \
   --work /srv/build/cruzr-capture-new \
   --interfaces /srv/vendor/ros-interfaces/install \
@@ -29,12 +29,12 @@ python3 deploy/portable_capture/build.py \
 
 `--repo`不是当前模板仓库；缺上述目录的普通clone不能独立构建完整生产镜像。源运行镜像必须已缓存，`--base`只接受审查过的固定ID；构建使用network=none，不执行apt/pip联网安装。脚本先验证SOURCE_ORIGIN，再生成context/runtime与来源清单，最后调用Dockerfile。容器不是在本目录缺context的情况下直接`docker build .`。
 
-构建完成后，以实际结果创建**本地、不提交**的`deploy/portable_capture/IMAGE.env`：
+构建完成后，以实际结果创建**本地、不提交**的`deploy/docker_capture/IMAGE.env`：
 
 ```bash
 IMAGE_REF=cruzr-capture-host:my-reviewed-build
 IMAGE_ID=$(docker image inspect "$IMAGE_REF" --format '{{.Id}}')
-printf 'CAPTURE_IMAGE=%s\nIMAGE_ID=%s\n' "$IMAGE_REF" "$IMAGE_ID" > deploy/portable_capture/IMAGE.env
+printf 'CAPTURE_IMAGE=%s\nIMAGE_ID=%s\n' "$IMAGE_REF" "$IMAGE_ID" > deploy/docker_capture/IMAGE.env
 ```
 
 若使用内部批准的离线交付包，应在该包目录使用其SHA清单与`capture import`；本Git发布没有338MiB包、`images/`或配套`SHA256SUMS`，不要把缺文件说成已导入。发布源码的仓库格式适配不改变外部生产源锁；新构建会有自己的image ID/adapter SHA，不能冒称等于此前内部测试镜像。

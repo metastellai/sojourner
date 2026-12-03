@@ -26,7 +26,7 @@
 4. Pico 右 B 首次有效按下开启一段录制，再按一次结束。录制器保存本段原始数据、会话元信息及结束原因，随后给出完整性结果。
 5. 验收人员从宿主机打开本段文件，核对开始与结束时间、各路覆盖、时钟质量与已知缺口。
 
-现有流程图同时画有历史工作台路径。正式交付流程采用图中的原生遥操分支。[开机到数采流程图](portable_capture/assets/boot-to-capture.png)
+现有流程图同时画有历史工作台路径。正式交付流程采用图中的原生遥操分支。[开机到数采流程图](docker_capture/assets/boot-to-capture.png)
 
 ## 功能需求与验收
 
@@ -66,48 +66,48 @@
 
 | 编号 | 当前实现与外部职责 | 尚未交付/待实机验证 |
 | --- | --- | --- |
-| BOOT-01 | [确认工具](../deploy/portable_capture/confirm_external.py)登记操作者已核对的厂商自检结果；[doctor](../deploy/portable_capture/launcher.py)将确认与当前双板 boot 绑定。 | 没有官方自检结果自动查询；不因 SSH 或容器 active 判定自检通过。厂商失败原因仍在外部控制中心查看。 |
-| BOOT-02 | [监督器](../deploy/portable_capture/launcher.py)检查固定源/URDF、部分 robot_app/guard 身份、输入后端状态和自检登记，启动 recorder/web，输出待机状态。uv [CLI](../sojourner_capture/cli.py)另检查 Python/ROS 依赖。 | 没有覆盖所有相机、输入帧、控制资源和时钟的统一实时验收面板；ready 不等于整链跑通。 |
+| BOOT-01 | [确认工具](../deploy/docker_capture/confirm_external.py)登记操作者已核对的厂商自检结果；[doctor](../deploy/docker_capture/launcher.py)将确认与当前双板 boot 绑定。 | 没有官方自检结果自动查询；不因 SSH 或容器 active 判定自检通过。厂商失败原因仍在外部控制中心查看。 |
+| BOOT-02 | [监督器](../deploy/docker_capture/launcher.py)检查固定源/URDF、部分 robot_app/guard 身份、输入后端状态和自检登记，启动 recorder/web，输出待机状态。uv [CLI](../sojourner_capture/cli.py)另检查 Python/ROS 依赖。 | 没有覆盖所有相机、输入帧、控制资源和时钟的统一实时验收面板；ready 不等于整链跑通。 |
 | CTRL-01 | [共同合同](CAPTURE_CONTRACT.md)声明 vendor .so/manipulation_controller；包装不产生运动命令、不切 SDK，不实现 IK/FK。 | 真实执行器资源独占、实际加载身份与回放/推理接入资格须由外部控制链核实；采集待机不能证明这些。 |
 | CTRL-02 | 仅保留产品要求与外部 guard 身份检查；公开入口不包含五类接续写入器或待上线包。 | 五类行为全部待对应正式包上线与实机验收，当前代码不宣称已自动接续。 |
 | CTRL-03 | 采集入口不发恢复/定位任务，不自动重试。0.03 rad 是用户指定的任务验收口径。 | 单次任务请求、SUCCEED 与稳定反馈核对属于外部受控恢复流程，不是日常开机动作或本包能力。 |
 | GRIP-01 | 保留厂商位置/力/速度/mode 与 error_code 判据；录制依赖固定外部源中的原始指令与反馈。 | 本包没有 GripCmd 控制器；实际两侧命令、固件行为及力上限需核对外部部署，不能由封装替其担保。init_state/homed 不作该夹爪就绪依据。 |
-| CAP-01 | [recorder 适配](../deploy/portable_capture/launcher.py)使用固定外部源 manual-b 模式；Start 由宿主正式桌面处理，输入后端负责 B 屏蔽；录制器负责边沿与身份。 | 仓库未内置桌面 Start 或 B 发送器。真实按键、同一输入源唯一录制器及断输入收尾仍需现场验收。 |
+| CAP-01 | [recorder 适配](../deploy/docker_capture/launcher.py)使用固定外部源 manual-b 模式；Start 由宿主正式桌面处理，输入后端负责 B 屏蔽；录制器负责边沿与身份。 | 仓库未内置桌面 Start 或 B 发送器。真实按键、同一输入源唯一录制器及断输入收尾仍需现场验收。 |
 | CAP-02 | [共同合同](CAPTURE_CONTRACT.md)为 session.json、raw/*.db3、camera_raw/*.db3；适配器选择 three-color/raw-only/no-auto-export。 | 选择配置不证明每路实际有数据；真实 shm 相机、夹爪、指令反馈与 Pico 覆盖、消息 ABI 需逐段核对。 |
-| QA-01 | [inspect_episode](../deploy/portable_capture/launcher.py)只读核验已结束段、SQLite quick_check、话题计数和接收时间跨度，保留 metadata 声明与观测差别。 | 不自动给出整链“采全”结论，不量化所有源帧间隔/时钟偏差；full_chain_accepted 始终 false。阈值与完整质量分类仍待定标。 |
+| QA-01 | [inspect_episode](../deploy/docker_capture/launcher.py)只读核验已结束段、SQLite quick_check、话题计数和接收时间跨度，保留 metadata 声明与观测差别。 | 不自动给出整链“采全”结论，不量化所有源帧间隔/时钟偏差；full_chain_accepted 始终 false。阈值与完整质量分类仍待定标。 |
 | OPS-01 | 入口输出具体依赖缺项、进程与录制状态；inspect 为本地离线检查，不创建 ROSA 查询。 | 6061/6041/603F/OP/抱闸等电机级综合诊断由厂商/现场承担，不是当前 doctor 已实现的检查集合。 |
-| DEP-01 | [Docker 入口](../deploy/portable_capture/capture)、[Compose](../deploy/portable_capture/compose.yaml)与 [uv CLI](../sojourner_capture/cli.py)实现导入/启动或 init/run、状态、停止；数据持久化有隔离证据。 | 公开 Git clone 不含私有运行层、固定源包或可直接运行的离线镜像；需另获批准的外部输入。新物理电脑和开机服务尚待验收。 |
+| DEP-01 | [Docker 入口](../deploy/docker_capture/capture)、[Compose](../deploy/docker_capture/compose.yaml)与 [uv CLI](../sojourner_capture/cli.py)实现导入/启动或 init/run、状态、停止；数据持久化有隔离证据。 | 公开 Git clone 不含私有运行层、固定源包或可直接运行的离线镜像；需另获批准的外部输入。新物理电脑和开机服务尚待验收。 |
 | DEP-02 | 固定外部输入和来源锁、只读源核验、数据外置；公开仓库仅存源码/示例/文档/图。 | 不提供 P6000 原位重构或生产安装；本地待上线包须保留、重新核验并获得维护授权，不能当缓存清除。 |
-| SDK-01 | [兼容说明](../deploy/portable_capture/COMPATIBILITY.md)明确目标 0.4.1 未核准，当前 profile 检查固定 0.3.0 身份。观察到的 runtime 0.4.0 标签不是 SDK/ABI 证明。 | 新 SDK、reader、消息、guard 私有 hook ABI 和接续包均需实际来源/编译/隔离与现场核验；修改配置版本不能使其兼容。 |
+| SDK-01 | [兼容说明](../deploy/docker_capture/COMPATIBILITY.md)明确目标 0.4.1 未核准，当前 profile 检查固定 0.3.0 身份。观察到的 runtime 0.4.0 标签不是 SDK/ABI 证明。 | 新 SDK、reader、消息、guard 私有 hook ABI 和接续包均需实际来源/编译/隔离与现场核验；修改配置版本不能使其兼容。 |
 
 ## 两版入口、配置和路径
 
 | 项目 | Docker Compose | uv 宿主原生 |
 | --- | --- | --- |
-| 使用说明 | [Docker README](portable_capture/README.md)、[部署 README](../deploy/portable_capture/README.md) | [uv README](portable_capture/UV.md) |
-| 入口 | [capture](../deploy/portable_capture/capture)：init、import、up、status、doctor、contract、inspect、stop/down | [CLI](../sojourner_capture/cli.py)：init、doctor、confirm-external、run、status、contract、inspect、stop |
-| 配置 | [.env 示例](../deploy/portable_capture/.env.example)、[host.json](../deploy/portable_capture/config.example/host.json)、dds.xml；配置目录挂载 /config RO | [context](../sojourner_capture/context.py)生成 root/config/host.json；[runtime](../sojourner_capture/runtime.py)按字段映射固定源、消息层及原生输入 |
+| 使用说明 | [Docker README](docker_capture/README.md)、[部署 README](../deploy/docker_capture/README.md) | [uv README](docker_capture/UV.md) |
+| 入口 | [capture](../deploy/docker_capture/capture)：init、import、up、status、doctor、contract、inspect、stop/down | [CLI](../sojourner_capture/cli.py)：init、doctor、confirm-external、run、status、contract、inspect、stop |
+| 配置 | [.env 示例](../deploy/docker_capture/.env.example)、[host.json](../deploy/docker_capture/config.example/host.json)、dds.xml；配置目录挂载 /config RO | [context](../sojourner_capture/context.py)生成 root/config/host.json；[runtime](../sojourner_capture/runtime.py)按字段映射固定源、消息层及原生输入 |
 | 固定源 | 经批准构建进镜像的 profiles/recorder、profiles/web、native_p6000；不从 Git 自动下载厂商输入 | bundle_root 中相同三个目录及唯一模型，来源只读；ROS/接口 install 层由宿主提供 |
 | 数据 | CAPTURE_DATA_DIR → /data RW，段位于 /data/episodes | data_root/episodes，直接由运行用户写宿主文件 |
 | 输入/SSH | CAPTURE_NATIVE_HOST_DIR → /host-native RO；CAPTURE_SSH_DIR → /run/ssh RO | native_input_root、ssh_dir 为宿主原生路径，按输入服务权限与专用 SSH 权限接入 |
-| 权限与依赖 | [Compose](../deploy/portable_capture/compose.yaml)普通 UID/GID、只读根、host network/PID、private IPC；没有 Pico USB 或 Docker socket 挂载 | Linux/amd64、系统 Python 3.10、ROS Humble、消息/共享库 ABI；uv 不提供设备驱动、Pico 后端或 ROS 发行版 |
+| 权限与依赖 | [Compose](../deploy/docker_capture/compose.yaml)普通 UID/GID、只读根、host network/PID、private IPC；没有 Pico USB 或 Docker socket 挂载 | Linux/amd64、系统 Python 3.10、ROS Humble、消息/共享库 ABI；uv 不提供设备驱动、Pico 后端或 ROS 发行版 |
 | 就绪 | doctor 在独立容器做有界只读检查；health/status 只表示采集前置和进程 | doctor 默认本地离线；doctor --external 才核对双板；run 仍检查外部前置 |
 | 起停/收尾 | 人工宿主 Start + 真右 B；capture stop 给 90 秒，监督器等待子进程收尾最多 70 秒 | 同一固定录制合同；stop 只通知身份匹配的本监督进程，等待收尾后再关机 |
 
-宿主示例路径、UID/GID 与实际 Compose 绑定关系见 [挂载验证回执](portable_capture/TEST_RECEIPT.md)。数据目录必须归运行用户可读写，专用密钥目录 0700、私钥 0600；只读输入目录/socket 仍须允许容器用户按现役协议访问。重建不会删除 bind 数据，宿主同用户可直接打开；这不等于强制断电后数据库必然完整。
+宿主示例路径、UID/GID 与实际 Compose 绑定关系见 [挂载验证回执](docker_capture/TEST_RECEIPT.md)。数据目录必须归运行用户可读写，专用密钥目录 0700、私钥 0600；只读输入目录/socket 仍须允许容器用户按现役协议访问。重建不会删除 bind 数据，宿主同用户可直接打开；这不等于强制断电后数据库必然完整。
 
 ## 验证范围与交付边界
 
-- 当前仓库检查：[Justfile](../Justfile)、[链接验证](../tests/test_repo_layout.py)、[共同合同回归](../tests/test_capture_contract.py)、[uv 检查](../tests/test_uv_capture.py)、[入口检查](../tests/test_portable_capture.py)。这些是源码/fixture 检查，不是现场验收。
-- 历史隔离实测：[共同回归](VALIDATION_20261202.md)、[Docker 挂载与发布回执](portable_capture/TEST_RECEIPT.md)、[uv 回执](portable_capture/UV_TEST_RECEIPT.md)。保留原日期和范围；历史隔离验证不能替代重新构建或实机验收。
+- 当前仓库检查：[Justfile](../Justfile)、[链接验证](../tests/test_repo_layout.py)、[共同合同回归](../tests/test_capture_contract.py)、[uv 检查](../tests/test_uv_capture.py)、[入口检查](../tests/test_docker_capture.py)。这些是源码/fixture 检查，不是现场验收。
+- 历史隔离实测：[共同回归](VALIDATION_20261202.md)、[Docker 挂载与发布回执](docker_capture/TEST_RECEIPT.md)、[uv 回执](docker_capture/UV_TEST_RECEIPT.md)。保留原日期和范围；历史隔离验证不能替代重新构建或实机验收。
 - 禁网/隔离 IPC 的模拟录制、三 RGB、停止收尾和重建持久化已有证据；模拟段仍标 SIMULATION_ONLY，data_complete=false。未验证真实 Pico/夹爪/三相机、跨板时钟、新电脑冷启动和目标 SDK ABI。
-- [原厂 PICO 三图](portable_capture/PICO_TELEOP.md)用于解释厂商调用链；[开机到落盘 PNG](portable_capture/assets/boot-to-capture.png)含历史工作台支路，不属于默认采集入口。图片原字节保留。
+- [原厂 PICO 三图](docker_capture/PICO_TELEOP.md)用于解释厂商调用链；[开机到落盘 PNG](docker_capture/assets/boot-to-capture.png)含历史工作台支路，不属于默认采集入口。图片原字节保留。
 - 本文不附现场 boot/PID/设备标识、站点日志、数据、凭据、私有厂商包、接续包或离线大包。生产恢复、升级、部署及控制操作均需另外授权。
 
 ## 参考资料
 
 - [本仓库维护规则](../AGENTS.md)
 - [统一采集合同](CAPTURE_CONTRACT.md)
-- [固定外部依赖](portable_capture/DEPENDENCIES.md)
-- [Docker 操作流程与挂载](portable_capture/README.md)
-- [uv 原生操作说明](portable_capture/UV.md)
+- [固定外部依赖](docker_capture/DEPENDENCIES.md)
+- [Docker 操作流程与挂载](docker_capture/README.md)
+- [uv 原生操作说明](docker_capture/UV.md)

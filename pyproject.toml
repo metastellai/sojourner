@@ -1,7 +1,7 @@
 [project]
 name = "sojourner"
 version = "0.1.0"
-description = "Portable capture host entry points with external ROS and vendor dependencies."
+description = "Docker and native uv capture entry points with external ROS and vendor dependencies."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
@@ -25,9 +25,9 @@ packages = ["template", "sojourner_capture"]
 
 # Whitelist only source/templates; never force-include runtime config, keys or data.
 [tool.hatch.build.targets.wheel.force-include]
-"deploy/portable_capture/launcher.py" = "sojourner_capture/_assets/launcher.py"
-"deploy/portable_capture/fixture_dds.xml" = "sojourner_capture/_assets/fixture_dds.xml"
-"deploy/portable_capture/config.example/dds.xml" = "sojourner_capture/_assets/config.example/dds.xml"
+"deploy/docker_capture/launcher.py" = "sojourner_capture/_assets/launcher.py"
+"deploy/docker_capture/fixture_dds.xml" = "sojourner_capture/_assets/fixture_dds.xml"
+"deploy/docker_capture/config.example/dds.xml" = "sojourner_capture/_assets/config.example/dds.xml"
 
 [tool.ruff]
 line-length = 100

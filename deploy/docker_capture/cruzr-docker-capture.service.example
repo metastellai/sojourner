@@ -1,6 +1,6 @@
 # OPTIONAL, target host only. Not enabled/installed by the build or tests.
 [Unit]
-Description=CRUZR portable capture (waits for external dependencies; never auto Start)
+Description=CRUZR Docker capture (waits for external dependencies; never auto Start)
 After=docker.service network-online.target
 Requires=docker.service
 Wants=network-online.target

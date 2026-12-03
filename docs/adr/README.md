@@ -7,6 +7,6 @@ builds on. Link it from the PR.
 Copy [0000-template.md](0000-template.md) to `NNNN-short-title.md` with the next
 number. Do not rewrite an accepted decision; write a new ADR that supersedes it.
 
-- [0001-portable-capture-boundary.md](0001-portable-capture-boundary.md): external robot/SDK boundary and host bind mounts (proposed).
+- [0001-docker-capture-boundary.md](0001-docker-capture-boundary.md): external robot/SDK boundary and host bind mounts (proposed).
 
 - [0002-native-uv-capture.md](0002-native-uv-capture.md): native uv alongside Docker, shared recorder adapter (proposed).

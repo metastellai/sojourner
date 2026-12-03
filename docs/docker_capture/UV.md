@@ -13,7 +13,7 @@
   Pillow 供预览/导出使用；raw-only 不自动导出 LeRobot，不安装训练依赖。
 - 与 Docker 版相同的外部固定源、唯一 URDF、Pico 后端及 B 屏蔽、桌面、机器人双板 reader/
   robot_app/guard。[固定输入与 ABI](DEPENDENCIES.md) 和
-  [软件锁](../../deploy/portable_capture/external-inputs.lock.json) 是来源依据。
+  [软件锁](../../deploy/docker_capture/external-inputs.lock.json) 是来源依据。
 - 获准的固定源 bundle 应包含 `profiles/recorder`、`profiles/web`、`native_p6000`、
   `model/cruzr_s2_v1.urdf`。前三者必须保留其 SOURCE_ORIGIN/发布指纹；普通 Git clone 不包含这些私有输入。
 - SSH 客户端、目标主机已核实的 known_hosts，以及仅具所需只读检查/reader 权限的密钥。
@@ -30,7 +30,7 @@
 git clone https://github.com/metastellai/sojourner.git
 cd sojourner
 # 使用包含本 uv 版本的已审核 commit/分支；PR 合并前默认 main 可能还没有这些文件。
-git checkout feature/uv-capture
+git checkout feature/docker-capture
 uv venv --python /usr/bin/python3.10 --system-site-packages .venv
 uv sync --frozen --no-dev --python /usr/bin/python3.10
 uv run --frozen --no-dev sojourner-capture --root /srv/cruzr-capture init

@@ -1,10 +1,10 @@
-# Portable CRUZR capture host
+# Docker CRUZR capture host
 
 需求与当前实现边界：[CRUZR S2 遥操与数采系统需求](../../docs/CRUZR_S2_TELEOP_CAPTURE_REQUIREMENTS.md)（13 项需求、外部职责与待验收项）。
 
-新机器先看[快速部署](../../docs/portable_capture/README.md#新机器快速部署)。
+新机器先看[快速部署](../../docs/docker_capture/README.md#新机器快速部署)。
 
-生产采集主机的源码封装入口；运行边界、挂载和启动见[使用说明](../../docs/portable_capture/README.md)，外部构建输入见[依赖清单](../../docs/portable_capture/DEPENDENCIES.md)。不启动机器人、自检、robot_app、SDK/Mink实验链或真实B录制测试。
+生产采集主机的源码封装入口；运行边界、挂载和启动见[使用说明](../../docs/docker_capture/README.md)，外部构建输入见[依赖清单](../../docs/docker_capture/DEPENDENCIES.md)。不启动机器人、自检、robot_app、SDK/Mink实验链或真实B录制测试。
 
 此Git仓库不提供私有镜像、离线包、SDK、原厂URDF、现场源码快照或凭据。`Dockerfile`以`FROM scratch`消费由`build.py`生成的context，不能直接在本目录执行一个缺输入的`docker build .`并期待成功。依赖及固定软件版本见`external-inputs.lock.json`。
 

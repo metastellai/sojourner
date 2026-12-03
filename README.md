@@ -58,15 +58,15 @@ specs/                          specs for contract changes (copy 000-template.md
 
 Rules: [AGENTS.md](AGENTS.md) and [docs/dev-process.md](docs/dev-process.md).
 
-## Portable CRUZR capture host
+## Docker CRUZR capture host
 
-Source, mount examples and operator instructions: [portable capture](docs/portable_capture/README.md).
-New machine: [quick deployment](docs/portable_capture/README.md#新机器快速部署).
+Source, mount examples and operator instructions: [Docker capture](docs/docker_capture/README.md).
+New machine: [quick deployment](docs/docker_capture/README.md#新机器快速部署).
 External SDK/model/runtime inputs are documented; no private binary, data or image archive is included.
 
-![Boot, factory self-check, robot_app and capture workflow](docs/portable_capture/assets/boot-to-capture.png)
+![Boot, factory self-check, robot_app and capture workflow](docs/docker_capture/assets/boot-to-capture.png)
 
 The image is preserved byte-for-byte. Its experimental right-hand branch is explanatory only and is
-not enabled by the portable container. See the guide for the actual startup boundary.
+not enabled by the Docker container. See the guide for the actual startup boundary.
 
-Native host deployment with uv: [new-machine uv guide](docs/portable_capture/UV.md).
+Native host deployment with uv: [new-machine uv guide](docs/docker_capture/UV.md).
