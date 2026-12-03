@@ -21,3 +21,7 @@ test *args:
 
 # Lint + tests. Run before every commit; CI runs exactly this.
 check: lint test
+
+# Native uv entry. No robot Start is issued by this wrapper.
+capture *args:
+    uv run sojourner-capture {{args}}

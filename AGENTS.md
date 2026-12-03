@@ -13,6 +13,7 @@ uv sync                      # setup
 uv run just check            # lint, format check and tests; CI runs the same
 uv run just fmt              # format and fix lint in place
 uv run just test -k <name>   # one test
+uv run just capture --help  # packaged uv capture CLI (native host runtime)
 ```
 
 Add repository-specific recipes to the `Justfile` and list them here, so agents and
@@ -26,7 +27,8 @@ Details: [docs/dev-process.md](docs/dev-process.md).
    or public API. Write a short spec in `specs/` first and confirm it before coding.
    Other work needs only an issue or the PR description.
 2. **Plan**: Write a short plan (steps + verification points) before large changes.
-3. **Small changes**: One intent per commit and per PR. Push the branch at least daily.
+3. **Small changes**: One intent per commit and per PR. Use full branch types such as
+   `feature/`. Push the branch at least daily; do not add automatic AI co-author attribution.
 4. **Verify**: Run `just check` and the relevant domain checks; paste the output. Do
    not claim success without it.
 5. **Review**: Independent review before merge. No self-merge of agent-written code.
