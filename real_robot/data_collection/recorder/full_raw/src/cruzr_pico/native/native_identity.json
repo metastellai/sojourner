@@ -1,0 +1,16 @@
+{
+  "schema": "cruzr_native_execution_identity_v1",
+  "controller": "manipulation_controller",
+  "model_sha256": "06083544f182b9336ad6f40040a5a79955c19897cb0b78d9f597888dce0c2fa0",
+  "files": {
+    "/opt/walker/manipulation_controller/lib/libmanipulation_controller.so": "e6d81d7ba4669f06adfb62973a7f2375fef4036a2f502cc2c7e487094116b08d",
+    "/opt/walker/manipulation_outline_sdk/lib/libplayer_lib.so": "ff49b6ba4494e984f49c623ee37c452512ca13cdf12fcc6126877b593307d40b",
+    "/opt/walker/manipulation_outline_sdk/lib/librobot_motion_sdk.so": "32508a9af813a6a643f007f31a3a18d287065f9db5437af1ec1ec690553d445a",
+    "/opt/walker/manipulation_outline_sdk/lib/librobot_kinematics_sdk.so": "02ae9523bc59cc0a36d7be9ddbda105840e162f945ce115aea8eae5315e6a504",
+    "/opt/walker/manipulation_kinematics/lib/libs2_arm_kinematics.so": "b711cccdb645efb396b34e2a37a28646265492c46f0255d8d21193f84ae09fd8",
+    "/opt/walker/manipulation_kinematics/lib/libkinematics_factory.so": "06f21d422e0f2e740e173d02eba00c32c682d9b9272a3e1bfc8abcecb7795365",
+    "/opt/walker/config_mc_cruzr_s2_v1_gripper/share/config_mc_cruzr_s2_v1_gripper/config/ecat_hardware/transmissions.yaml": "789365ef828e1338722f57702d9092e5f009dcc080c882cd07b8c6677a71792b",
+    "/opt/walker/manipulation_controller/share/manipulation_controller/plugin.toml": "2e57fba65e47c7ae70d6efa90e467f4b0bccd41039e1f9bb6463ab7b3d36737e"
+  },
+  "scope": "native execution libraries, factory IK and joint mapping; independent of retired SDK project; not a measured body reference"
+}

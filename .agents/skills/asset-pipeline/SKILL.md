@@ -18,7 +18,7 @@ Use this skill for requests involving:
 
 1. Identify source assets and target format / profile.
 2. Prefer official NVIDIA skills (e.g. omniverse-cad-to-simready) when available.
-3. Run conversion and validation tools; capture output.
+3. Run conversion and validation tools; data collection output.
 4. Document any failures or manual fixes.
 5. Place final assets in the agreed directory and update any manifest.
 

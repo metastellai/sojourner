@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/uv-data-collection]
   pull_request:
 
 # CI never connects to a robot, a workstation or any other hardware.

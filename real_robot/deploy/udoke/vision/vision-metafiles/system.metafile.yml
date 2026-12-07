@@ -1,0 +1,138 @@
+nodes:
+  task_manager:
+    extends: main.orin
+    command: ["rosa run task_manager_node task_manager_node -- -c unfair "]
+    environment:
+      - ROSA_LOG_DIR=/etc/walker/log/system
+      - WALKER_PROJECT_ID=cruzr_s2
+      - USE_STATE_CLIENT=NONE
+      - MAP_NAME_ENV=NONE
+      - MAP_TYPE_ENV=NONE
+      - NAV_LOGO_MODEL_ENV=NONE
+      - NAV_CHARGE_TYPE_ENV=NONE
+      - NUM_TIMES_ENV=NONE
+      - STATIC_TF_CHAIN_FILE=/etc/walker/calibration/uslam_static_tf.yaml
+      - VNAV_MAP_DIR=/etc/walker/map
+      - STORE_MAP_ENV=oss
+    user: ubt
+  node_manager:
+    extends: task_manager
+    command: ["rosa run lifecycle_node_manager lifecycle_node_manager_node -- -c bringup.yaml"]
+  work_mode_manager:
+    extends: task_manager
+    command: ["rosa run work_mode_manager work_mode_manager_node"]
+  agv_check_service:
+    extends: task_manager
+    command: ["sleep 50s && rosa run task_manager_node task_manager_node -- -c utars_task_agv_charge_new_check_20260205_start.xml "]
+    restart: no
+  backend_service:
+    extends: task_manager
+    command: ["rosa run backend_service backend_service_vision alpha"]
+    volumes:
+      - /root/.ssh:/root/.ssh
+      - /etc/netplan:/etc/netplan
+  flysky:
+    extends: task_manager
+    command: ["rosa run flysky flysky_node cruzr2 only_task"]
+  state_manager:
+    extends: task_manager
+    command: [" rosa run state_manager state_manager"]
+  cruzrs2_wifi_charge_manager:
+    extends: task_manager
+    network_mode: host
+    command: ["rosa run cruzrs2_wifi_charge_service agv_charge_server"]
+  static_tf_node:
+    extends: task_manager
+    command: ["rosa run static_tf_node static_tf_node -- -p static_tf_node"]
+  sys_map_http_manager:
+    extends: task_manager
+    command: ["rosa run map_http_node map_http_node 30023 http://10.10.90.182:13010/api/device"]
+    restart: first-boot
+    environment:
+      - VNAV_MAP_DIR=/etc/walker/map
+      - STORE_MAP_ENV=minio
+      - DOWNLOAD_MAP_URL=http://10.10.90.182:13010
+    ports:
+      - "30023:30023"
+  sys_map_manager:
+    extends: task_manager
+    command: ["rosa run map_manager_node map_manager_node"]
+    restart: first-boot
+    environment:
+      - VNAV_MAP_DIR=/etc/walker/map
+      - STORE_MAP_ENV=minio
+      - DOWNLOAD_MAP_URL=http://10.10.90.182:13010
+  mqtt_client:
+    extends: task_manager
+    command: ["sleep 61s && rosa run mqtt_client mqtt_client_cloud -- -m 001011 -t cruzrs2"]
+  mqtt_client_upilot:
+    extends: task_manager
+    command: ["sleep 61s && rosa run mqtt_client mqtt_client_upilot"]
+  control_center:
+    volumes:
+      - "/etc/walker/project_vendor_persistence_20261206/fault_desc.json:/opt/walker/control_center/share/control_center/locales/zh-CN/fault_desc.json:ro"
+      - "/etc/walker/project_vendor_persistence_20261206/cc.conf:/opt/walker/control_center/share/control_center/config/cc.conf:ro"
+    extends: task_manager
+    command: ["rosa run control_center control_center -- --tbox-args --config config/base.conf --config config/cc.conf"]
+    environment:
+      - VNAV_MAP_DIR=/etc/walker/map
+      - MODEL=CruzrS2
+      - HW_TYPE={{env "HW_TYPE"}}
+      - TELE_DEVICE={{env "TELE_DEVICE" "pico"}}
+    ports:
+      - "50000:50000"  # Shell Telnet
+      - "50001:50001"  # Shell Cli
+      - "48158:48158"  # CC-API Websocket Channel
+      - "48159:48159"  # CC-API TCP Channel
+      - "48080:48080"  # CC-API Http Server
+  cc_api_client:
+    extends: task_manager
+    command: ["rosa run cc_api_client cc_api_client_tbox_main_demo"]
+  ae_bt_master:
+    extends: task_manager
+    command: ["rosa run ae_master ae_master -- --config config/base.conf --config config/bt_master.conf"]
+    ports:
+      - "40001:40001"
+  self_check_monitor:
+    extends: task_manager
+    command: "rosa run self_check_monitor_node self_check_monitor_node -- -c check_config.xml"
+    restart: first-boot
+    environment:
+      - ROSA_LOG_DIR=/etc/walker/log/system
+      - WALKER_PROJECT_ID=cruzr_s2
+      - ROSA_LOG_TRACE=FILE
+    volumes:
+      - /usr/sbin/ntpdate:/usr/sbin/ntpdate
+      - /usr/sbin/iw:/usr/sbin/iw
+      - /lib/aarch64-linux-gnu/:/lib/aarch64-linux-gnu/
+  self_check_service:
+    extends: task_manager
+    command: "rosa run self_check_service self_check_service"
+    restart: first-boot
+    environment:
+      - ROSA_LOG_DIR=/etc/walker/log/system
+      - WALKER_PROJECT_ID=cruzr_s2
+      - ROSA_LOG_TRACE=FILE
+      - ROSA_USE_SHM=OFF
+      - PULSE_SERVER=tcp:127.0.0.1:34567
+    devices:
+      - /dev/snd
+    user: root
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /run/user:/run/user
+      - /usr/bin/aplay:/usr/bin/aplay
+  stream_port:
+    extends: task_manager
+    command: ["rosa run stream_port stream_port -- --tbox-args --config config/base.conf"]
+    ports:
+      - "60000:60000"  # Shell Telnet
+      - "48273:48273"  # Websocket
+  file_server:
+    extends: task_manager
+    command: ["rosa run file_server file_server"]
+    ports:
+      - "47050:47050"  # Shell Telnet
+      - "47051:47051"  # Shell Telnet
+      - "48050:48050"  # Websocket
+

@@ -23,5 +23,9 @@ test *args:
 check: lint test
 
 # Native uv entry. No robot Start is issued by this wrapper.
-capture *args:
-    uv run sojourner-capture {{args}}
+data-collection *args:
+    uv run sojourner-data-collection {{args}}
+
+# Verify the source-only station snapshot without connecting to hardware.
+check-field-sources:
+    uv run python tools/check_field_sources.py

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -eo pipefail
+project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+requested_domain="${ROS_DOMAIN_ID:-0}"
+source /opt/ros/humble/setup.bash
+source /home/ubuntu/xyw/data/processed/cruzr_s2_ros2_interfaces_humble_20260819/install/setup.bash
+source /home/ubuntu/xyw/cruzr_s2_recorder/scripts/server_env.bash
+export ROS_DOMAIN_ID="$requested_domain" ROS_LOCALHOST_ONLY=0 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+export FASTRTPS_DEFAULT_PROFILES_FILE="$project_root/src/cruzr_pico/recording/robot_dds.xml"
+export PYTHONPATH="$project_root/src:${PYTHONPATH:-}"
+exec /usr/bin/python3 -m cruzr_pico.cli "$@"

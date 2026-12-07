@@ -1,6 +1,6 @@
 # Embodied AI Agent Template
 
-需求与当前实现边界：[CRUZR S2 遥操与数采系统需求](docs/CRUZR_S2_TELEOP_CAPTURE_REQUIREMENTS.md)（13 项需求、外部职责与待验收项）。
+需求与当前实现边界：[CRUZR S2 遥操与数采系统需求](docs/CRUZR_S2_TELEOPERATION_DATA_COLLECTION_REQUIREMENTS.md)（13 项需求、外部职责与待验收项）。
 
 Starting point for an embodied AI / Physical AI repository: Python with uv and just,
 CI that really checks, and the files coding agents (Claude Code, Codex, Cursor) read
@@ -34,7 +34,7 @@ STATUS.md                       what is built, verified and blocked
 GLOSSARY.md                     one word per concept
 Justfile                        every command: setup, lint, fmt, test, check
 pyproject.toml, uv.lock         dependencies (uv) and tool settings (ruff, pytest)
-sojourner_capture/              native uv capture CLI (external ROS/SDK inputs)
+sojourner_data_collection/              native uv data collection CLI (external ROS/SDK inputs)
 template/                       retained template smoke-test compatibility
 tests/                          pytest; test_repo_layout.py checks doc links and skills
 docs/
@@ -58,15 +58,15 @@ specs/                          specs for contract changes (copy 000-template.md
 
 Rules: [AGENTS.md](AGENTS.md) and [docs/dev-process.md](docs/dev-process.md).
 
-## Portable CRUZR capture host
+## Portable CRUZR data collection host
 
-Source, mount examples and operator instructions: [portable capture](docs/portable_capture/README.md).
-New machine: [quick deployment](docs/portable_capture/README.md#新机器快速部署).
+Source, mount examples and operator instructions: [portable data collection](docs/portable_data_collection/README.md).
+New machine: [quick deployment](docs/portable_data_collection/README.md#新机器快速部署).
 External SDK/model/runtime inputs are documented; no private binary, data or image archive is included.
 
-![Boot, factory self-check, robot_app and capture workflow](docs/portable_capture/assets/boot-to-capture.png)
+![Boot, factory self-check, robot_app and data collection workflow](docs/portable_data_collection/assets/boot-to-data-collection.png)
 
 The image is preserved byte-for-byte. Its experimental right-hand branch is explanatory only and is
 not enabled by the portable container. See the guide for the actual startup boundary.
 
-Native host deployment with uv: [new-machine uv guide](docs/portable_capture/UV.md).
+Native host deployment with uv: [new-machine uv guide](docs/portable_data_collection/UV.md).

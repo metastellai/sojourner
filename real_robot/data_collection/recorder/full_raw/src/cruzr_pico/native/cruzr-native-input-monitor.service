@@ -1,0 +1,15 @@
+[Unit]
+Description=CRUZR native input observer (no publisher)
+After=docker.service
+Requires=docker.service
+StartLimitIntervalSec=0
+[Service]
+User=walker
+ExecStartPre=/usr/bin/cp /home/walker/cruzr_native_manipulation/input_monitor.py /tmp/cruzr_native_input_monitor.py
+ExecStart=/usr/bin/docker exec walker-ros.ros2-1 bash -lc "source /opt/ros/humble/setup.bash; exec python3 /tmp/cruzr_native_input_monitor.py"
+ExecStop=-/usr/bin/docker exec -u 0 walker-ros.ros2-1 pkill -TERM -f "^python3 /tmp/cruzr_native_input_monitor.py$"
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+[Install]
+WantedBy=multi-user.target
