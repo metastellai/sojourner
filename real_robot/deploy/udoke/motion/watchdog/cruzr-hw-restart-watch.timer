@@ -1,0 +1,10 @@
+[Unit]
+Description=Check passive CRUZR hardware restart evidence every 15 seconds
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

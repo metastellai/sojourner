@@ -1,0 +1,19 @@
+{
+  "schema": "cruzr_native_reader_v1",
+  "hosts": {
+    "walker@192.168.11.2": {
+      "binary_sha256": "96646a45242d322510ae1342ea1ac2fb0208841aa540bc93bdb9825d24fe2471",
+      "persistent_binary": "/home/walker/cruzr_capture_reader/96646a45242d322510ae1342ea1ac2fb0208841aa540bc93bdb9825d24fe2471/cruzr_native_cdr_reader",
+      "machine": "x86_64",
+      "source_sha256": "2804ce46cefc38e2d9a36012f1daac0d37582bd29c27b8bd223d0a7d2475daad",
+      "runtime_binary": "/tmp/cruzr_capture_cpp/project-swap/cruzr_native_cdr_reader"
+    },
+    "walker@192.168.11.3": {
+      "binary_sha256": "0ee857f0b592179b862d82acff1983c0749e93d99bf79991ecc3254e8bb2a59c",
+      "persistent_binary": "/home/walker/cruzr_capture_reader/0ee857f0b592179b862d82acff1983c0749e93d99bf79991ecc3254e8bb2a59c/cruzr_native_cdr_reader",
+      "machine": "aarch64",
+      "source_sha256": "b387ed9edcb00ddbfb33b0f6f675ab8dc44b19948921521e08ffb836cb0e0db9",
+      "source_file": "native_raw_reader_vision.cpp"
+    }
+  }
+}

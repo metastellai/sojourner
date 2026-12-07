@@ -1,0 +1,54 @@
+---
+sensors:
+  - manager_name: realsen_manager
+    use_zero_copy: true
+    plugin:
+      class_name: realsense_camera::RealsenseManagerFactory
+    params:
+      - device_name: wrist_left
+        usb_port: "2-2"
+        time_domain: "system"
+        enable_color: true
+        enable_raw_output: true
+        color_width: 640
+        color_height: 480
+        color_fps: 30
+        color_format: "YUYV"
+        enable_color_sensor_image: false
+        enable_raw_compressed: false
+        compressed_format: "jpeg"
+        compressed_quality: 80
+        enable_depth: true
+        enable_depth_sensor_image: false
+        enable_depth_compressed: false
+        depth_compressed_format: "png"
+        depth_compressed_quality: 3
+        depth_width: 640
+        depth_height: 480
+        depth_fps: 30
+        depth_format: "Z16"
+        enable_point_cloud: false
+
+      - device_name: wrist_right
+        usb_port: "2-1"
+        time_domain: "system"
+        enable_color: true
+        enable_raw_output: true
+        color_width: 640
+        color_height: 480
+        color_fps: 30
+        color_format: "YUYV"
+        enable_color_sensor_image: false
+        enable_raw_compressed: false
+        compressed_format: "jpeg"
+        compressed_quality: 80
+        enable_depth: true
+        enable_depth_sensor_image: false
+        enable_depth_compressed: false
+        depth_compressed_format: "png"
+        depth_compressed_quality: 3
+        depth_width: 640
+        depth_height: 480
+        depth_fps: 30
+        depth_format: "Z16"
+        enable_point_cloud: false

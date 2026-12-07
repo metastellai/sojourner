@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cruzr-pico-capture-replay"
+version = "0.1.0+picobsplit.webcomm.rosashutdown.readercpp.20261206"
+description = "PICO manual recording and native replay preparation"
+requires-python = ">=3.10"
+
+[project.scripts]
+cruzr-pico = "cruzr_pico.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.json", "*.xml", "*.bash", "*.js", "*.txt", "*.service", "*.cpp"]

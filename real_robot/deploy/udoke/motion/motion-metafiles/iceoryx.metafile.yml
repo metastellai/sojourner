@@ -1,0 +1,4 @@
+nodes:
+  iceoryx:
+    extends: main.x86
+    command: [ "source /opt/rosa/setup.bash && rosa iceoryx --mod '{4M,120}' '{8M,60}' -m on" ]

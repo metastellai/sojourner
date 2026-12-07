@@ -1,0 +1,17 @@
+{
+  "schema": "docker_data_collection_software_inputs_v1",
+  "private_inputs_not_in_repository": true,
+  "runtime_platform": "linux/amd64",
+  "ros": "humble",
+  "python": "3.10",
+  "base_image_id": "sha256:f187e7d2da8207a0a373842584359a38728ada44c8944d2e38641d0129e5d78e",
+  "recorder_source_snapshot_sha256": "d26aa2de8124e82a2a6ee45407f78e1d853385e44ff977da4f7817b61e5e6aa1",
+  "web_profile": "capture_contention_eae9933882e80b2e4f76",
+  "canonical_urdf_sha256": "06083544f182b9336ad6f40040a5a79955c19897cb0b78d9f597888dce0c2fa0",
+  "qualified_vendor_profile": "0.3.0",
+  "target_vendor_sdk": "0.4.1",
+  "sdk041_ABI": "UNVERIFIED",
+  "project_sources": "externally supplied fixed production recorder/web/native P6000 profiles including SOURCE_ORIGIN; not a vendor SDK substitute",
+  "png_sha256": "2315f762397a1c8b79d3b43d651f61ace54426385728ac4400be900b06927578",
+  "png_bytes": 1635189
+}
