@@ -201,6 +201,10 @@ SIGTERM给予收尾、Compose等待90秒。断电/强杀导致的不完整段必
 
 当前固定合同是SDK v0.3.0；目标v0.4.1的私有.so、guard、reader及ROS接口ABI仍未证实。详见[依赖与兼容性](DEPENDENCIES.md)。不在Git分发SDK，不安装升级，不恢复遥操。
 
+## uv 原生版
+
+不使用 Docker 的 Linux 宿主部署见 [uv 快速部署](UV.md)。两种入口不能同时启动真实录制。
+
 ## 更新后的运行依赖
 
 Docker 与 uv 的共同数据布局、当前版本边界和只读检查见 [统一采集合同](../DATA_COLLECTION_CONTRACT.md)。厂商运行镜像 v0.4.0 已被观察到，但与 SDK v0.4.1 的对应及 guard/reader ABI 尚未核准；本发布不宣称已兼容或上线。

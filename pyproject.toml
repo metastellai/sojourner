@@ -1,10 +1,13 @@
 [project]
-name = "template"  # rename: see the README's Quick start
-version = "0.1.0"
-description = "One line: what this repository does."
+name = "sojourner"
+version = "0.2.0"
+description = "Portable data collection host entry points with external ROS and vendor dependencies."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
+
+[project.scripts]
+sojourner-data-collection = "sojourner_data_collection.cli:main"
 
 [dependency-groups]
 dev = [
@@ -18,9 +21,18 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["template"]
+packages = ["template", "sojourner_data_collection"]
+
+# Whitelist only source/templates; never force-include runtime config, keys or data.
+[tool.hatch.build.targets.wheel.force-include]
+"deploy/docker_data_collection/launcher.py" = "sojourner_data_collection/_assets/launcher.py"
+"deploy/docker_data_collection/external-inputs.lock.json" = "sojourner_data_collection/_assets/external-inputs.lock.json"
+"deploy/docker_data_collection/fixture_dds.xml" = "sojourner_data_collection/_assets/fixture_dds.xml"
+"deploy/docker_data_collection/config.example/dds.xml" = "sojourner_data_collection/_assets/config.example/dds.xml"
 
 [tool.ruff]
+# Field snapshots are hash-checked separately to preserve the qualified source bytes.
+extend-exclude = ["real_robot"]
 line-length = 100
 target-version = "py310"
 

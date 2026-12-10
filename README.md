@@ -34,6 +34,7 @@ STATUS.md                       what is built, verified and blocked
 GLOSSARY.md                     one word per concept
 Justfile                        every command: setup, lint, fmt, test, check
 pyproject.toml, uv.lock         dependencies (uv) and tool settings (ruff, pytest)
+sojourner_data_collection/              native uv data collection CLI (external ROS/SDK inputs)
 template/                       retained template smoke-test compatibility
 tests/                          pytest; test_repo_layout.py checks doc links and skills
 docs/
@@ -67,3 +68,5 @@ External SDK/model/runtime inputs are documented; no private binary, data or ima
 
 The image is preserved byte-for-byte. Its experimental right-hand branch is explanatory only and is
 not enabled by the portable container. See the guide for the actual startup boundary.
+
+Native host deployment with uv: [new-machine uv guide](docs/docker_data_collection/UV.md).
