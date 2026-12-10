@@ -83,7 +83,9 @@ uv run --frozen --no-dev sojourner-data-collection --root /srv/cruzr-data-collec
 
 `run` 在前台监督 recorder/web；只启动这一套，先确认旧 Docker/录制服务未在采集。
 另一个终端运行 `status`，应看到 `ready=true`、`owned_supervisor_alive=true`、
-`status_fresh=true`、阶段 `data_collection_standby_manual_Start_B`。这只证明进程及前置检查，
+`status_fresh=true`、`status_matches_supervisor=true`、阶段 `data_collection_standby_manual_Start_B`。
+准备状态只在报告中的 boot ID、PID 和启动 tick 与当前 supervisor 相符时有效。刚登记而尚未首报时，
+旧报告只供诊断，阶段显示 `awaiting_supervisor_status`。这只证明进程及前置检查，
 不证明相机/关节等数据采齐；完成性继续按 [流程与验收](README.md) 核对。
 之后才由操作者点原桌面 Start、右 B 开始/停止。这里没有新的 Start 或 B 发送器。
 

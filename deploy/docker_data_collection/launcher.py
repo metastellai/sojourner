@@ -547,9 +547,14 @@ def stop_children(children):
         children[:] = [child for child in children if child.poll() is None]
 
 
-def write_shutdown_state(phase, children):
-    atomic(
-        STATE,
+def write_status(value, supervisor_identity):
+    if supervisor_identity is not None:
+        value["supervisor_identity"] = supervisor_identity
+    atomic(STATE, value)
+
+
+def write_shutdown_state(phase, children, supervisor_identity=None):
+    write_status(
         {
             "schema": SCHEMA,
             "phase": phase,
@@ -558,17 +563,18 @@ def write_shutdown_state(phase, children):
             "auto_start": False,
             "children": [child.pid for child in children],
         },
+        supervisor_identity,
     )
 
 
-def drain_children(phase, children):
+def drain_children(phase, children, supervisor_identity):
     try:
-        write_shutdown_state(phase, children)
+        write_shutdown_state(phase, children, supervisor_identity)
     finally:
         stop_children(children)
 
 
-def supervise(start_child=None):
+def supervise(start_child=None, *, supervisor_identity=None):
     verify_sources()
     DATA.mkdir(exist_ok=True)
     (DATA / "episodes").mkdir(exist_ok=True)
@@ -609,7 +615,7 @@ def supervise(start_child=None):
                     children.append(start_child(role))
             elif not result["ok"] and children:
                 drain_attempted = True
-                drain_children("dependency_draining", children)
+                drain_children("dependency_draining", children, supervisor_identity)
                 if children:
                     raise RuntimeError(
                         "Dependency loss: graceful stop incomplete; inspect session.json"
@@ -624,8 +630,7 @@ def supervise(start_child=None):
                 and children_started_wall_ns <= record_status.get("updated_wall_ns", 0)
                 and 0 <= time.time_ns() - record_status.get("updated_wall_ns", 0) < 5_000_000_000
             )
-            atomic(
-                STATE,
+            write_status(
                 {
                     "schema": SCHEMA,
                     "updated_wall_ns": time.time_ns(),
@@ -648,6 +653,7 @@ def supervise(start_child=None):
                     "target_sdk_compatibility": "UNVERIFIED",
                     "simulation_only": os.environ.get("CRUZR_DATA_COLLECTION_FIXTURE") == "1",
                 },
+                supervisor_identity,
             )
             stopping.wait(1)
     except BaseException:
@@ -656,9 +662,11 @@ def supervise(start_child=None):
     finally:
         try:
             if children and not drain_attempted:
-                drain_children("draining", children)
+                drain_children("draining", children, supervisor_identity)
         finally:
-            write_shutdown_state("stop_incomplete" if children else phase, children)
+            write_shutdown_state(
+                "stop_incomplete" if children else phase, children, supervisor_identity
+            )
     if children:
         raise RuntimeError("Graceful stop incomplete; preserve data and inspect session.json")
 

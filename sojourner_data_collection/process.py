@@ -53,7 +53,13 @@ def journal(root, role):
 
 
 def record(root, role):
-    atomic(journal(root, role), identity(os.getpid()))
+    current = identity(os.getpid())
+    atomic(journal(root, role), current)
+    return current
+
+
+def status_identity(current):
+    return {key: current[key] for key in ("boot_id", "pid", "start_ticks")}
 
 
 def matches(root, saved, allowed):

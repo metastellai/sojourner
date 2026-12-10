@@ -2,9 +2,12 @@
 
 import json
 import subprocess
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
+
+import pytest
 
 from sojourner_data_collection import cli, context, process, runtime
 
@@ -118,9 +121,67 @@ def test_stop_without_matching_identity_never_signals(tmp_path, monkeypatch, cap
     assert "stopped or absent" in capsys.readouterr().out
 
 
-def test_stale_status_never_claims_ready(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize(
+    "case, expected_ready, expected_bound, expected_fresh",
+    [
+        ("current", True, True, True),
+        ("old-boot", False, False, True),
+        ("old-pid", False, False, True),
+        ("old-start-ticks", False, False, True),
+        ("boolean-pid", False, False, True),
+        ("legacy-unbound", False, False, True),
+        ("legacy-schema", False, False, True),
+        ("no-first-report", False, False, False),
+        ("no-owner", False, False, True),
+        ("stale", False, True, False),
+        ("future", False, True, False),
+        ("invalid-timestamp", False, True, False),
+        ("unready", False, True, True),
+    ],
+)
+def test_status_ready_requires_current_supervisor_report(
+    tmp_path, monkeypatch, capsys, case, expected_ready, expected_bound, expected_fresh
+):
     context.initialize(tmp_path)
-    context.atomic(tmp_path / "data/portable-status.json", {"ready": True, "updated_wall_ns": 0})
-    monkeypatch.setattr(cli, "owned", lambda _: {"pid": 7})
+    cfg = context.load(tmp_path)
+    module = runtime.common(tmp_path, cfg)
+    current = {"pid": 1, "boot_id": "boot", "start_ticks": "101", "argv": ["internal"]}
+    reported = process.status_identity(current)
+    value = {
+        "schema": module.SCHEMA,
+        "phase": "data_collection_standby_manual_Start_B",
+        "ready": True,
+        "updated_wall_ns": time.time_ns(),
+        "supervisor_identity": reported,
+    }
+    if case == "old-boot":
+        reported["boot_id"] = "old"
+    elif case == "old-pid":
+        reported["pid"] = 9
+    elif case == "old-start-ticks":
+        reported["start_ticks"] = "100"
+    elif case == "boolean-pid":
+        reported["pid"] = True
+    elif case == "legacy-unbound":
+        del value["supervisor_identity"]
+    elif case == "legacy-schema":
+        value["schema"] = "cruzr_docker_data_collection_v1"
+    elif case == "stale":
+        value["updated_wall_ns"] -= 11_000_000_000
+    elif case == "future":
+        value["updated_wall_ns"] += 11_000_000_000
+    elif case == "invalid-timestamp":
+        value["updated_wall_ns"] = "invalid"
+    elif case == "unready":
+        value["ready"] = False
+
+    if case != "no-first-report":
+        context.atomic(module.STATE, value)
+    monkeypatch.setattr(cli, "owned", lambda _: None if case == "no-owner" else current)
     assert cli.main(["--root", str(tmp_path), "status"]) == 0
-    assert not json.loads(capsys.readouterr().out)["ready"]
+    status = json.loads(capsys.readouterr().out)
+    assert status["ready"] is expected_ready
+    assert status["status_matches_supervisor"] is expected_bound
+    assert status["status_fresh"] is expected_fresh
+    if not expected_bound and case != "no-owner":
+        assert status["phase"] == "awaiting_supervisor_status"

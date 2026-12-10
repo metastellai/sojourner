@@ -18,17 +18,27 @@ pytestmark = pytest.mark.skipif(
 )
 
 HELPER = """
+import os
 import signal
 import sys
 import time
 
-from sojourner_data_collection import runtime
+from sojourner_data_collection import context, runtime
 
 real_common = runtime.common
 
 def common(root, cfg):
     module = real_common(root, cfg)
-    module.verify_sources = lambda: None
+    def verify():
+        if os.environ.get("SOJOURNER_PAUSE_BEFORE_FIRST_STATUS") == "1":
+            (root / "before-first-status").touch()
+            deadline = time.monotonic() + 8
+            while not (root / "resume-supervisor").exists():
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("fixture supervisor was not resumed")
+                time.sleep(0.02)
+
+    module.verify_sources = verify
 
     def body(role):
         def stop(*_):
@@ -38,6 +48,10 @@ def common(root, cfg):
         signal.signal(signal.SIGTERM, stop)
         (root / (role + ".ready")).touch()
         while True:
+            if role == "recorder":
+                context.atomic(module.DATA / "episodes/status.json", {
+                    "pid": os.getpid(), "updated_wall_ns": time.time_ns(),
+                })
             time.sleep(0.05)
 
     module.recorder = lambda: body("recorder")
@@ -84,18 +98,39 @@ def test_orphaned_real_children_block_run_and_stop_is_pid_safe(tmp_path, capsys)
     supervisor = subprocess.Popen(command, env=env, cwd=repo)
     replacement = None
     child_fds = []
+    state = tmp_path / "data/portable-status.json"
+
+    def status():
+        capsys.readouterr()
+        assert cli.main(["--root", str(tmp_path), "status"]) == 0
+        return json.loads(capsys.readouterr().out)
+
+    def published_ready():
+        try:
+            value = json.loads(state.read_text())
+        except FileNotFoundError:
+            return False
+        owner = process.owned(tmp_path)
+        return (
+            owner is not None
+            and value.get("ready") is True
+            and value.get("supervisor_identity") == process.status_identity(owner)
+        )
+
     try:
         wait_for(lambda: all((tmp_path / f"{role}.ready").exists() for role in ("web", "recorder")))
         children = process.recovery(tmp_path)
         assert set(children) == {"recorder", "web"}
         for item in children.values():
             child_fds.append(os.pidfd_open(item["pid"]))
+        wait_for(published_ready)
+        first_status = status()
+        assert first_status["ready"] and first_status["status_matches_supervisor"]
         supervisor.kill()
         assert supervisor.wait(timeout=8) == -signal.SIGKILL
         assert process.owned(tmp_path) is None
-        assert cli.main(["--root", str(tmp_path), "status"]) == 0
-        status = json.loads(capsys.readouterr().out)
-        assert status["phase"] == "orphaned_children" and status["ready"] is False
+        orphaned = status()
+        assert orphaned["phase"] == "orphaned_children" and orphaned["ready"] is False
         assert cli.main(["--root", str(tmp_path), "run"]) == 2
         assert "surviving children" in capsys.readouterr().out
 
@@ -113,11 +148,26 @@ def test_orphaned_real_children_block_run_and_stop_is_pid_safe(tmp_path, capsys)
         assert json.loads((tmp_path / "data/portable-status.json").read_text())["phase"] == (
             "stopped_after_supervisor_loss"
         )
-        replacement = subprocess.Popen(command, env=env, cwd=repo)
+        context.atomic(state, {**first_status, "updated_wall_ns": time.time_ns()})
+        assert not status()["ready"]
+        replacement = subprocess.Popen(
+            command, env={**env, "SOJOURNER_PAUSE_BEFORE_FIRST_STATUS": "1"}, cwd=repo
+        )
+        wait_for(lambda: (tmp_path / "before-first-status").exists())
+        starting = status()
+        assert starting["owned_supervisor_alive"] and starting["status_fresh"]
+        assert starting["phase"] == "awaiting_supervisor_status"
+        assert not starting["ready"] and not starting["status_matches_supervisor"]
+        (tmp_path / "resume-supervisor").touch()
+        wait_for(published_ready)
+        current = status()
+        assert current["ready"] and current["status_matches_supervisor"]
+        assert current["supervisor_identity"] != first_status["supervisor_identity"]
         wait_for(lambda: len(process.recovery(tmp_path)) == 2)
         assert cli.main(["--root", str(tmp_path), "stop"]) == 0
         assert replacement.wait(timeout=8) == 0
         assert unrelated.poll() is None
+        print("Ready from current owner; blocked stale ready before replacement's first report")
         print("SIGKILL supervisor; refused run; rejected reused PID; stopped orphans; restarted")
     finally:
         process.stop(tmp_path, timeout=2)

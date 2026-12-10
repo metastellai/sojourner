@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 
 from .context import atomic, environment, initialize, load
-from .process import owned, recovery, service_busy, stop
+from .process import owned, recovery, service_busy, status_identity, stop
 from .runtime import common, ssh_wrapper
 
 PROBE = """import importlib,json,sys
@@ -126,18 +126,26 @@ def main(argv=None):
         print("Recorded operator evidence only; no robot request or Start sent")
         return 0
     if args.command == "status":
-        cfg = load(root)
-        path = Path(cfg["data_root"]) / "portable-status.json"
-        value = (
-            json.loads(path.read_text())
-            if path.exists()
-            else {"ready": False, "phase": "not_started"}
-        )
-        value["owned_supervisor_alive"] = owned(root) is not None
+        module = common(root, load(root))
+        value = module.read(module.STATE)
+        if not isinstance(value, dict) or not value:
+            value = {"ready": False, "phase": "not_started"}
+        supervisor = owned(root)
+        value["owned_supervisor_alive"] = supervisor is not None
         value["owned_child_roles"] = list(recovery(root))
-        if not value["owned_supervisor_alive"] and value["owned_child_roles"]:
+        reported = value.get("supervisor_identity")
+        value["status_matches_supervisor"] = (
+            supervisor is not None
+            and value.get("schema") == module.SCHEMA
+            and isinstance(reported, dict)
+            and type(reported.get("pid")) is int
+            and reported == status_identity(supervisor)
+        )
+        if supervisor is not None and not value["status_matches_supervisor"]:
+            value["phase"] = "awaiting_supervisor_status"
+        elif supervisor is None and value["owned_child_roles"]:
             value["phase"] = "orphaned_children"
-        elif not value["owned_supervisor_alive"] and value.get("phase") not in {
+        elif supervisor is None and value.get("phase") not in {
             "not_started",
             "stopped",
             "stopped_after_supervisor_loss",
@@ -145,11 +153,15 @@ def main(argv=None):
             "stop_incomplete",
         }:
             value["phase"] = "supervisor_lost"
+        updated = value.get("updated_wall_ns")
         value["status_fresh"] = (
-            0 <= time.time_ns() - value.get("updated_wall_ns", 0) < 10_000_000_000
+            type(updated) is int and 0 <= time.time_ns() - updated < 10_000_000_000
         )
-        if not value["owned_supervisor_alive"] or not value["status_fresh"]:
-            value["ready"] = False
+        value["ready"] = (
+            value.get("ready") is True
+            and value["status_fresh"]
+            and value["status_matches_supervisor"]
+        )
         print(json.dumps(value, ensure_ascii=False, indent=2))
         return 0
     if args.command == "stop":

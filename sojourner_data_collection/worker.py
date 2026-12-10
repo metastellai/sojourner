@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .context import atomic, load
-from .process import journal, record, service_lock
+from .process import journal, record, service_lock, status_identity
 from .runtime import common, ssh_wrapper
 
 
@@ -61,7 +61,7 @@ def main():
         if args.role == "fixture":
             module.fixture()
             return
-        record(root, args.role)
+        supervisor = record(root, args.role)
         if not fixture:
             ssh_wrapper(root, cfg)
 
@@ -91,7 +91,7 @@ def main():
                 "issues": [],
                 "source": "explicit isolated fixture, no external acceptance claimed",
             }
-        module.supervise(start_child)
+        module.supervise(start_child, supervisor_identity=status_identity(supervisor))
 
 
 if __name__ == "__main__":
