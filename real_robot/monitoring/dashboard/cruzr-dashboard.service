@@ -1,0 +1,22 @@
+[Unit]
+Description=CRUZR S2 recordings and status dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/bin/bash %h/.local/share/cruzr-dashboard/releases/cruzr_dashboard_v2_20261206/launch.sh
+Restart=on-failure
+RestartSec=5
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=50%
+MemoryMax=5G
+Environment=CUDA_VISIBLE_DEVICES=
+Environment=NVIDIA_VISIBLE_DEVICES=void
+Environment=JAX_PLATFORMS=cpu
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

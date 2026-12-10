@@ -1,0 +1,81 @@
+nodes:
+  imu:
+    extends: main.orin
+    command: "rosa run hipnuc_imu_driver hipnuc_imu_node -- -p config_hipnuc_imu_driver_s2"
+    environment:
+      - ROSA_LOG_DIR=/etc/walker/log/drivers
+      - HW_TYPE={{env 'HW_TYPE'}}
+      - ROSA_NODE_DISCOVERY=0
+    user: ubt
+    devices:
+      - /dev/bus/usb
+      - /dev/ttyTHS5
+      - /dev/pegasus-imu-mgr
+
+  rgb_camera:
+    extends: imu
+    use_gpus: true
+    use_dev: true
+    privileged: true
+    command: ["sleep 15s && rosa run rgb_camera rgb_camera_node walker_s2"]
+    devices:
+      - /dev/video4
+      - /dev/video5
+      - /dev/video6
+      - /dev/video7
+
+  waist_front_camera:
+    extends: imu
+    command: ["sleep 5s && rosa run orbbec_camera orbbec_camera -- -p config_orbbec_camera_utars -c waist_front"]
+
+  chassis_front_camera:
+    extends: imu
+    command: ["sleep 15s && rosa run orbbec_camera orbbec_camera -- -p config_orbbec_camera_utars -c chassis_front"]
+
+  lidar_front:
+    extends: imu
+    command: "rosa run bluesea bluesea_node -- -p bluesea -c udp_lidar_front"
+  lidar_back:
+    extends: imu
+    command: "rosa run bluesea bluesea_node -- -p bluesea -c udp_lidar_back"
+
+  apriltag_detector:
+    extends: imu
+    command: ["sleep 10s && rosa run apriltag_detector apriltag_detector_node -- -p config_apritag_detector_t800"]
+
+  video_streaming:
+    extends: imu
+    use_gpus: true
+    command: "rosa run video_streaming video_streaming"
+
+  rtc_streaming:
+    extends: imu
+    use_gpus: true
+    command: ["sleep 30s && rosa run rtc_streaming rtc_streaming"]
+    environment:
+      - transmit={{env "transmit" "local"}}
+
+  signal_server:
+    extends: imu
+    command: "rosa run signal_server signal_server"
+
+
+  calibration_node:
+    extends: imu
+    use_gpus: true
+    command: "rosa run calibration_full_chain calibration_node"
+    devices:
+    - /dev/i2c-2
+
+  realsense_camera:
+    extends: imu
+    volumes:
+      - "/etc/walker/project_camera_bindings_20261102/sensors-v040.yaml:/opt/walker/config_rs_utars/share/config_rs_utars/config/sensors.yaml:ro"
+    privileged: true
+    use_gpus: true
+    use_dev: true
+    command: ["sleep 10s && rosa run driver_plugin_loader driver_plugin_loader -- -c rs_utars"]
+
+  firmware_manager:
+    extends: imu
+    command: ["rosa run firmware_manager firmware_manager -- -p firmware_manager -c plugin_config_utars"]

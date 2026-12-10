@@ -1,0 +1,96 @@
+meta_name: MetaTeleoperation
+request:
+  robot_type: "cruzr" # "x" "s1" "s2" "cruzr"
+  hand_type: "gripper" # "v3" "v4" "v5" "clamp" "gripper"
+  frequency: 500
+  init_time: 12.0
+  init_reset: true
+  gripper_force: 140
+  debug_mode: true
+  pre_cmd_debug_mode: false
+  collision_detection: true
+  web_comm_service: true
+  head_tracking: false
+  waist_tracking: true # true: waist tracking VR, false: waist doesn't track
+  virtual_tool_mode: false
+  limb_joint_filter: true
+  traj_optimizer_mode: true
+  left_enable_admit: false
+  right_enable_admit: false
+  # TeleDevice: kXsens = 1, kQuestVR = 2, kQuestVRJoystick = 3, kExoskeletonGripper = 4,
+  # kExoskeletonGlove = 5, kNoitom = 6, kPico = 7
+  tele_device: 7
+  tele_mode: # TeleMode: kNotTele = 0, kJointMapTele = 1, kEndMapTele = 2
+    head_mode: 1
+    hand_mode: 2
+    limb_mode: 2
+    waist_mode: 1
+    leg_mode: 2
+    vr_new_mode: true
+    hand_ctrl_mode: "cur"
+  wrench_monitor_threshold:
+    left_arm_force_threshold: [120.0, 120.0, 120.0]
+    right_arm_force_threshold: [120.0, 120.0, 120.0]
+  robot_param:
+    head_param:
+      joint_lb: [-1.64, -0.68]
+      joint_ub: [1.64, 0.52]
+      joint_dot_limit: [30, 30]
+      joint_initial_pos: [0.0, 0.0]
+    left_limb_param:
+      rotation_scale: 1.0
+      translation_scale: 1.0
+      ik_jump_threshold: 0.4
+      joint_lb: [-2.8274, -1.8500, -2.8972, -2.6180, -2.88872, -1.5882, -1.9897]
+      joint_ub: [2.8274, 0.0873, 2.8972, 0.0, 2.88872, 1.5882, 1.9897]
+      joint_dot_limit: [30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0]
+      joint_initial_pos: [0.0, -0.15, -1.57, -1.57, 2.88, 0.0, 0.0]
+    right_limb_param:
+      rotation_scale: 1.0
+      translation_scale: 1.0
+      ik_jump_threshold: 0.4
+      joint_lb: [-2.8274, -1.8500, -2.8972, -2.6180, -2.88872, -1.5882, -1.9897]
+      joint_ub: [2.8274, 0.0873, 2.8972, 0.0, 2.88872, 1.5882, 1.9897]
+      joint_dot_limit: [30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0]
+      joint_initial_pos: [0.0, -0.15, 1.57, -1.57, -2.88, 0.0, 0.0]
+    waist_param:
+      joint_lb: [-2.9]
+      joint_ub: [2.9]
+      joint_dot_limit: [30.0]
+      joint_initial_pos: [0.0]
+    waist_lifter_param:
+      joint_lb: [-1.50, -2.52, -1.50]
+      joint_ub: [1.50, 2.52, 1.50]
+      joint_dot_limit: [30.0, 30.0, 30.0]
+      joint_initial_pos: [0.7620, -1.6075, 0.8435]
+    left_hand_param:
+      joint_lb: [0.0]
+      joint_ub: [0.05]
+      joint_dot_limit: [0.0]
+      joint_initial_pos: [0.12] # 自研夹爪全开位置；大寰运行时按物理上限截断为 0.05
+      joint_closed: [0.0]
+      effort_lb: [0.5] # 夹爪指令松开电流 cur，单位 A
+      effort_ub: [0.5] # 夹爪指令夹紧电流 cur，单位 A
+    right_hand_param:
+      joint_lb: [0.0]
+      joint_ub: [0.05]
+      joint_dot_limit: [0.0]
+      joint_initial_pos: [0.12] # 自研夹爪全开位置；大寰运行时按物理上限截断为 0.05
+      joint_closed: [0.0]
+      effort_lb: [0.5] # 夹爪指令松开电流 cur，单位 A
+      effort_ub: [0.5] # 夹爪指令夹紧电流 cur，单位 A
+    admit_param:
+      left:
+        impedance_param: [[3,500, 150], [3,500, 150], [3,500, 150],
+                          [0.05, 90, 145], [0.05, 90, 145], [0.05, 90, 145]]
+        vel_limit: [0.1, 0.1, 0.1, 0.08, 0.08, 0.08]
+        ft_dz_set: [1.0, 1.0, 1.0, 0.1, 0.1, 0.1]
+        avg_filt_times: 100
+        force_mask: [[1, 1, 1, 1, 1, 1]]
+      right:
+        impedance_param: [[3,500, 150], [3,500, 150], [3,500, 150],
+                          [0.05, 90, 145], [0.05, 90, 145], [0.05, 90, 145]]
+        vel_limit: [0.1, 0.1, 0.1, 0.08, 0.08, 0.08]
+        ft_dz_set: [1.0, 1.0, 1.0, 0.1, 0.1, 0.1]
+        avg_filt_times: 100
+        force_mask: [[1, 1, 1, 1, 1, 1]]

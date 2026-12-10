@@ -1,0 +1,18 @@
+[Unit]
+Description=CRUZR native manipulation ownership monitor (read only)
+After=docker.service cruzr-native-input-monitor.service
+Requires=docker.service cruzr-native-input-monitor.service
+StartLimitIntervalSec=0
+[Service]
+Type=simple
+User=walker
+ExecStartPre=/usr/bin/python3 /home/walker/cruzr_native_manipulation/verify_native_identity.py
+ExecStartPre=/usr/bin/cp /home/walker/cruzr_native_manipulation/cruzr_native_controller_policy.py /tmp/cruzr_native_controller_policy.py
+ExecStartPre=/usr/bin/cp /home/walker/cruzr_native_manipulation/native_monitor.py /tmp/cruzr_native_manipulation_monitor.py
+ExecStart=/usr/bin/docker exec walker-motion.hw-1 bash -lc "source /opt/walker/setup.bash; exec python3 /tmp/cruzr_native_manipulation_monitor.py"
+ExecStop=-/usr/bin/docker exec -u 0 walker-motion.hw-1 pkill -TERM -f "^python3 /tmp/cruzr_native_manipulation_monitor.py$"
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+[Install]
+WantedBy=multi-user.target

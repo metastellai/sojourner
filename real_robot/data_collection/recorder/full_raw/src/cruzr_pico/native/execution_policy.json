@@ -1,0 +1,30 @@
+{
+  "schema": "cruzr_single_execution_controller_v1",
+  "controller": "manipulation_controller",
+  "automatic_controller_switch": false,
+  "sdk_fallback": false,
+  "custom_ik_on_hardware": false,
+  "teleop": "native_factory_pico",
+  "replay": "native_arm_adapter_deployed_live_acceptance_pending",
+  "pi05": "named_arm_chunk_adapter_deployed_checkpoint_and_grippers_pending",
+  "body_reference": "preserve_original_commands_never_rebase_from_measurements",
+  "native_action_api": "/mc/action/outline_sdk_play",
+  "live_replay_pi05_accepted": false,
+  "sdk_execution_explicitly_enabled": false,
+  "development_default": "manipulation_controller",
+  "sdk_exception": "disabled for all project workflows; JSON or environment cannot reactivate SDK execution",
+  "standard_sdk_controller": {
+    "project_execution": "retired",
+    "factory_registration": "retained_inactive",
+    "known_instances": [
+      "sdk_controller",
+      "vla_sdk_controller"
+    ],
+    "plugin_class": "sdk_controller::StandardSdkController"
+  },
+  "kinematics_policy": "vendor_so_ik_fk_only_v2",
+  "ik_backend": "vendor_shared_libraries",
+  "fk_backend": "vendor_shared_libraries",
+  "custom_solver_offline_allowed": false,
+  "custom_solver_fallback": false
+}

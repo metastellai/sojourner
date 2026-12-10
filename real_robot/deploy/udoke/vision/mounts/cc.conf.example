@@ -1,0 +1,55 @@
+{
+  "cc": {
+    "api": {
+      "rpc_connections": {
+        "auth": {
+          "connect_ip_whitelist": [
+            "127.0.0.1",
+            "192.168.11.2",
+            "192.168.11.3",
+            "172.18.0"
+          ]
+        }
+      }
+    },
+    "iot": {
+      "mqtt": {
+        "domain": "hrms-cloud-platform.ubtrobot.com",
+        "port": 1883,
+        "username": "admin",
+        "password": ""
+      }
+    },
+    "hmi": {
+      "asr_llm": {
+        "is_asr_enable": false,
+        "is_need_picture": true,
+        "compression_level": 3
+      },
+      "is_fault_display_enable": true
+    },
+    "brain": {
+      "work_executor": {
+        "builtin_skill_dirpath": "/opt/walker/builtin_skills/share/builtin_skills/config/",
+        "custom_skill_dirpath": "/etc/walker/skills/"
+      }
+    },
+    "task_menu": {
+      "config_filepath": "/etc/walker/control_center/task_menu.json"
+    },
+    "recorder": {
+      "filepath": "/etc/walker/log/system/cc_recorder.log"
+    },
+    "product": {
+      "sn_filepath": "/etc/walker/system/sn"
+    },
+    "config": {
+      "filepath": "/etc/walker/control_center",
+      "battery_critical_threshold": 10,
+      "battery_low_threshold": 20,
+      "is_skip_selfcheck": false,
+      "is_allow_motion_while_charging": true,
+      "is_export_debuginfo_on_estop": false
+    }
+  }
+}

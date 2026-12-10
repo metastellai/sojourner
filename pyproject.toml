@@ -21,6 +21,8 @@ build-backend = "hatchling.build"
 packages = ["template"]
 
 [tool.ruff]
+# Field snapshots are hash-checked separately to preserve the qualified source bytes.
+extend-exclude = ["real_robot"]
 line-length = 100
 target-version = "py310"
 
