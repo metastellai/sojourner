@@ -172,7 +172,7 @@ python3 confirm_external.py --motion-boot 当前motion_UUID --vision-boot 当前
 没有验证过可自动证明厂商自检通过的官方接口；SSH可达、容器Running不能替代自检。两板重启后重新核对。`up`不调用start_mc、回零、清fault、切控制器或人工Start。
 
 - `dependency_wait`：配置/外部robot_app、guard、当前输入身份或自检证据不满足。
-- `dependency_draining`：依赖降级后先撤销就绪，向已创建的子进程发正常收尾信号。已写数据原位保留，异常段按 `session.json` 与存储核对，不自动补写、重标、转换或删除。收尾超时记录 `stop_incomplete`。
+- `dependency_draining`：依赖降级后先撤销就绪，向已创建的子进程发正常收尾信号。已写数据原位保留，异常段按 `session.json` 与存储核对，不自动补写、重标、转换或删除。每次收尾共享一个 70 秒截止时间。超时后记录 `stop_incomplete` 和仍存活的子进程 PID，同一次降级收尾到此结束。
 - `recorder_starting`：录制器子进程尚未写出当前状态。
 - `data_collection_standby_manual_Start_B`且`ready=true`：进程与外部前置已就绪，等待人工；不是已录好或全话题覆盖保证。
 - `simulation_only=true`：模拟验证，不能作为现场就绪证据。

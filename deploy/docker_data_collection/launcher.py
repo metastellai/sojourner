@@ -25,6 +25,7 @@ WEB = ROOT / "profiles/web"
 NATIVE = ROOT / "native_p6000"
 SCHEMA = "sojourner_data_collection_status_v1"
 DEPENDENCY_CHECK_INTERVAL = 30
+CHILD_STOP_TIMEOUT = 70
 
 
 def atomic(path, value):
@@ -270,6 +271,15 @@ def inspect_episode(folder):
     return report
 
 
+def guard_process_id(record, pid_key):
+    pid = record.get(pid_key)
+    ticks = record.get("start_ticks")
+    # The guard writes Linux pid_t and unsigned 64-bit /proc ticks as JSON integers.
+    if type(pid) is int and 0 < pid < 2**31 and type(ticks) is int and 0 < ticks < 2**64:
+        return pid, ticks
+    return None
+
+
 def doctor():
     cfg = read(CONFIG / "host.json")
     issues = []
@@ -323,6 +333,10 @@ print(json.dumps({'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().
             issues.append("external factory image version not the audited 0.3.0")
         guard = motion["guard"]
         identity = motion["identity"]
+        if not isinstance(guard, dict) or not isinstance(identity, dict):
+            raise ValueError("invalid guard records")
+        guard_process = guard_process_id(guard, "pid")
+        expected_process = guard_process_id(identity, "namespace_pid")
         age = motion["now_monotonic_ns"] - guard.get("monotonic_ns", 0)
         if not motion["app"].get("Running"):
             issues.append("external robot_app not running")
@@ -337,8 +351,9 @@ print(json.dumps({'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().
         if not (
             0 <= age < 1_000_000_000
             and guard.get("writer_ready") is True
-            and guard.get("pid") == identity.get("namespace_pid")
-            and guard.get("start_ticks") == identity.get("start_ticks")
+            and guard_process is not None
+            and expected_process is not None
+            and guard_process == expected_process
         ):
             issues.append("external guarded writer identity/readiness unverified")
         if guard.get("fault") is True:
@@ -515,21 +530,21 @@ def web():
 
 
 def stop_children(children):
-    for child in children:
-        if child.poll() is None:
+    deadline = time.monotonic() + CHILD_STOP_TIMEOUT
+    try:
+        for child in children:
+            if child.poll() is None:
+                try:
+                    os.killpg(child.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+        for child in children:
             try:
-                os.killpg(child.pid, signal.SIGTERM)
-            except ProcessLookupError:
+                child.wait(timeout=max(0, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
                 pass
-    deadline = time.monotonic() + 70
-    remaining = []
-    for child in children:
-        try:
-            child.wait(timeout=max(0, deadline - time.monotonic()))
-        except subprocess.TimeoutExpired:
-            remaining.append(child)
-    children[:] = remaining
-    return not remaining
+    finally:
+        children[:] = [child for child in children if child.poll() is None]
 
 
 def write_shutdown_state(phase, children):
@@ -544,6 +559,13 @@ def write_shutdown_state(phase, children):
             "children": [child.pid for child in children],
         },
     )
+
+
+def drain_children(phase, children):
+    try:
+        write_shutdown_state(phase, children)
+    finally:
+        stop_children(children)
 
 
 def supervise(start_child=None):
@@ -563,6 +585,7 @@ def supervise(start_child=None):
     next_check = 0
     children_started_wall_ns = 0
     phase = "stopped"
+    drain_attempted = False
     # Live mode is never used in isolation tests. Deployment performs read-only prerequisites only.
     try:
         while not stopping.is_set():
@@ -578,15 +601,16 @@ def supervise(start_child=None):
             if stopping.is_set():
                 break
             if result["ok"] and not children:
+                drain_attempted = False
                 children_started_wall_ns = time.time_ns()
                 for role in ("recorder", "web"):
                     if stopping.is_set():
                         break
                     children.append(start_child(role))
             elif not result["ok"] and children:
-                write_shutdown_state("dependency_draining", children)
-                if not stop_children(children):
-                    write_shutdown_state("stop_incomplete", children)
+                drain_attempted = True
+                drain_children("dependency_draining", children)
+                if children:
                     raise RuntimeError(
                         "Dependency loss: graceful stop incomplete; inspect session.json"
                     )
@@ -631,15 +655,12 @@ def supervise(start_child=None):
         raise
     finally:
         try:
-            if children:
-                write_shutdown_state("draining", children)
+            if children and not drain_attempted:
+                drain_children("draining", children)
         finally:
-            try:
-                clean = stop_children(children)
-            finally:
-                write_shutdown_state(phase if not children else "stop_incomplete", children)
-        if not clean:
-            raise RuntimeError("Graceful stop incomplete; preserve data and inspect session.json")
+            write_shutdown_state("stop_incomplete" if children else phase, children)
+    if children:
+        raise RuntimeError("Graceful stop incomplete; preserve data and inspect session.json")
 
 
 def fixture():
