@@ -1,0 +1,56 @@
+{
+  "controller": "manipulation_controller",
+  "actual_hardware_plugin_class": "manipulation_controller::ManipulationController",
+  "forbidden_project_execution_plugins": [
+    "sdk_controller::StandardSdkController",
+    "sdk_controller::WalkerS1SdkController"
+  ],
+  "workflows": {
+    "teleop": {
+      "route": "factory Pico -> native Robot/components",
+      "state": "deployed; no SDK takeover"
+    },
+    "replay": {
+      "route": "/mc/action/outline_sdk_play",
+      "state": "named arm and mixed-unit full22 position planners deployed; full22 requires published grip profiles; live acceptance pending"
+    },
+    "pi05": {
+      "route": "same native player; factory MetaControllerManager/VLA is the unified arbitration candidate",
+      "state": "named arm and mixed-unit full22 chunk planners deployed; checkpoint selection and live acceptance pending"
+    }
+  },
+  "native_gripper_codec": {
+    "format": "nine-value factory grip command frame",
+    "fields": [
+      "init",
+      "mode",
+      "stop",
+      "reset",
+      "homing",
+      "pos",
+      "vel",
+      "force",
+      "cur"
+    ],
+    "position_units": "m",
+    "verification": "actual native record binary in private network/IPC/PID/dev namespaces",
+    "live_gripper_playback_accepted": false
+  },
+  "factory_arbiter_candidate": {
+    "xml": "controller_manager/vla_vr_arbiter",
+    "hardware_controller": "manipulation_controller",
+    "sdk_controller_required": false,
+    "ready_for_live_start": false,
+    "blockers": [
+      "factory example uses different effector type",
+      "example initial poses differ from immutable current command intent",
+      "do not start or overwrite factory defaults before explicit schema/continuity validation"
+    ]
+  },
+  "standard_sdk_handling": {
+    "project_execution": "unconditionally rejected except read-only status/stop",
+    "config_override_allowed": false,
+    "plugin_type_and_resource_ownership_checked": true,
+    "renaming_sdk_instance_cannot_bypass": true
+  }
+}

@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+exec /usr/bin/python3 - "$root" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+manifest = json.loads((root/"release.json").read_text())
+assert manifest["release_id"] == "cruzr_recorder_full_raw_20261206"
+for relative, wanted in manifest["files"].items():
+    path = (root/relative).resolve()
+    if not path.is_relative_to(root) or hashlib.sha256(path.read_bytes()).hexdigest() != wanted:
+        raise SystemExit(f"Recorder source identity mismatch: {relative}")
+print("Verified full-raw recorder source",manifest["source_snapshot_sha256"])
+PY

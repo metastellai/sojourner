@@ -1,0 +1,55 @@
+nodes:
+  mc_common:
+    extends: main.x86
+    command: "bash"
+    privileged: true
+    environment:
+      - ROSA_LOG_DIR=/etc/walker/log/motion
+      - HW_TYPE={{env "HW_TYPE"}}
+      - MC_SCENE={{env "MC_SCENE"}}
+      - LD_LIBRARY_PATH=/opt/walker/ubt_ethercat_master/lib:$LD_LIBRARY_PATH
+      - TELE_DEVICE={{env "TELE_DEVICE" "pico"}}
+      - transmit={{env "transmit" "local"}}
+  hw:
+    extends: mc_common
+    command: "rosa run rosa_control rosa_control_node -- wait"
+    devices:
+      - /dev/atemsys.ko
+
+  t800_mc_server:
+    extends: mc_common
+    command: "rosa run t800_mc_server t800_mc_server"
+
+  manipulation_robot_app:
+    volumes:
+      - "/etc/walker/project_vendor_persistence_20261206/cruzr_gripper_pico_tele.yaml:/opt/walker/manipulation_meta_tasks/share/manipulation_meta_tasks/config/meta_teleoperation/cruzr_gripper_pico_tele.yaml:ro"
+    extends: mc_common
+    command: "rosa run manipulation_task_manager robot_app"
+
+  ecat_err_handler_service:
+    extends: mc_common
+    command: "rosa run ubt_ethercat_master ecat_err_handler_service"
+
+  vrpn_client_server_node:
+    extends: mc_common
+    command: "rosa run vrpn_client_rosa vrpn_listener_server_node"
+
+  manipulation_calibration_assistance_server_node:
+    extends: mc_common
+    command: "rosa run manipulation_task_manager manipulation_calibration_assistant_server_node"
+
+  action_list_manager_main:
+    extends: mc_common
+    command: "rosa run manipulation_task_manager action_list_manager_main start"
+
+  rtm_receiver:
+    extends: mc_common
+    command: "rosa run rtm_receiver rtm_receiver"
+
+  debug:
+    extends: mc_common
+    command: "bash"
+    restart: no
+    volumes:
+      - /dev:/dev
+

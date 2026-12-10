@@ -1,0 +1,175 @@
+meta_name: MetaTeleoperation
+request:
+  robot_type: cruzr
+  hand_type: gripper
+  frequency: 500
+  init_time: 12.0
+  init_reset: false
+  gripper_force: 100
+  debug_mode: true
+  pre_cmd_debug_mode: false
+  collision_detection: true
+  web_comm_service: true
+  head_tracking: false
+  waist_tracking: false
+  virtual_tool_mode: false
+  limb_joint_filter: true
+  traj_optimizer_mode: false
+  tele_device: 7
+  tele_mode:
+    head_mode: 1
+    hand_mode: 2
+    limb_mode: 2
+    waist_mode: 1
+    leg_mode: 2
+    vr_new_mode: true
+    hand_ctrl_mode: cur
+  wrench_monitor_threshold:
+    left_arm_force_threshold:
+    - 120.0
+    - 120.0
+    - 120.0
+    right_arm_force_threshold:
+    - 120.0
+    - 120.0
+    - 120.0
+  robot_param:
+    head_param:
+      joint_lb:
+      - -1.64
+      - -0.68
+      joint_ub:
+      - 1.64
+      - 0.52
+      joint_dot_limit:
+      - 30
+      - 30
+      joint_initial_pos:
+      - 0.0
+      - -0.4363323129985824
+    left_limb_param:
+      rotation_scale: 0.5
+      ik_jump_threshold: 0.4
+      joint_lb:
+      - -2.8274
+      - -1.85
+      - -2.8972
+      - -2.618
+      - -2.88872
+      - -1.5882
+      - -1.9897
+      joint_ub:
+      - 2.8274
+      - 0.0873
+      - 2.8972
+      - 0.0
+      - 2.88872
+      - 1.5882
+      - 1.9897
+      joint_dot_limit:
+      - 30.0
+      - 30.0
+      - 30.0
+      - 30.0
+      - 30.0
+      - 30.0
+      - 30.0
+      joint_initial_pos:
+      - 0.0
+      - -0.15
+      - -1.57
+      - -1.57
+      - 2.88
+      - 0.0
+      - 0.0
+    right_limb_param:
+      rotation_scale: 0.5
+      ik_jump_threshold: 0.4
+      joint_lb:
+      - -2.8274
+      - -1.85
+      - -2.8972
+      - -2.618
+      - -2.88872
+      - -1.5882
+      - -1.9897
+      joint_ub:
+      - 2.8274
+      - 0.0873
+      - 2.8972
+      - 0.0
+      - 2.88872
+      - 1.5882
+      - 1.9897
+      joint_dot_limit:
+      - 30.0
+      - 30.0
+      - 30.0
+      - 30.0
+      - 30.0
+      - 30.0
+      - 30.0
+      joint_initial_pos:
+      - 0.0
+      - -0.15
+      - 1.57
+      - -1.57
+      - -2.88
+      - 0.0
+      - 0.0
+    waist_param:
+      joint_lb:
+      - -2.9
+      joint_ub:
+      - 2.9
+      joint_dot_limit:
+      - 30.0
+      joint_initial_pos:
+      - 0.0
+    waist_lifter_param:
+      joint_lb:
+      - -1.5
+      - -2.52
+      - -1.5
+      joint_ub:
+      - 1.5
+      - 2.52
+      - 1.5
+      joint_dot_limit:
+      - 30.0
+      - 30.0
+      - 30.0
+      joint_initial_pos:
+      - 0.6774442654499963
+      - -1.1310232096679318
+      - 0.38579616815323875
+    left_hand_param:
+      joint_lb:
+      - 0.0
+      joint_ub:
+      - 0.05
+      joint_dot_limit:
+      - 0.0
+      joint_initial_pos:
+      - 0.05
+      joint_closed:
+      - 0.0
+      effort_lb:
+      - 0.5
+      effort_ub:
+      - 0.5
+    right_hand_param:
+      joint_lb:
+      - 0.0
+      joint_ub:
+      - 0.05
+      joint_dot_limit:
+      - 0.0
+      joint_initial_pos:
+      - 0.05
+      joint_closed:
+      - 0.0
+      effort_lb:
+      - 0.5
+      effort_ub:
+      - 0.5

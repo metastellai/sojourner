@@ -1,0 +1,16 @@
+[Unit]
+Description=CRUZR passive hardware restart and MC recovery advisory
+After=docker.service cruzr-vendor-observer.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /opt/cruzr-vendor-reliability/hw_restart_watch.py
+StateDirectory=cruzr_hw_restart_watch
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=12
+MemoryMax=48M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX
