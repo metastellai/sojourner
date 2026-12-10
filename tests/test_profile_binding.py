@@ -4,6 +4,7 @@ import hashlib
 import importlib
 import json
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -190,3 +191,80 @@ def test_dependency_loss_drains_without_touching_existing_data(tmp_path, monkeyp
             if child.poll() is None:
                 os.killpg(child.pid, signal.SIGKILL)
                 child.wait()
+
+
+def test_dependency_timeout_signals_once_and_reports_only_survivors(tmp_path, monkeypatch):
+    monkeypatch.setattr(adapter, "verify_sources", lambda: None)
+    monkeypatch.setattr(adapter, "DATA", tmp_path)
+    monkeypatch.setattr(adapter, "STATE", tmp_path / "status.json")
+    monkeypatch.setattr(adapter, "DEPENDENCY_CHECK_INTERVAL", 0)
+    monkeypatch.setattr(adapter, "CHILD_STOP_TIMEOUT", 0.15)
+    checks = iter((True, False))
+    monkeypatch.setattr(adapter, "doctor", lambda: {"ok": next(checks)})
+    processes = []
+    signals = []
+    waits = []
+    states = []
+    killpg = os.killpg
+    atomic = adapter.atomic
+
+    def send(pid, sig):
+        signals.append((pid, sig))
+        killpg(pid, sig)
+
+    def write(path, value):
+        states.append(value)
+        atomic(path, value)
+
+    def start(role):
+        setup = "signal.signal(signal.SIGTERM, signal.SIG_IGN); " if role == "recorder" else ""
+        child = subprocess.Popen(
+            [
+                sys.executable,
+                "-u",
+                "-c",
+                "import signal, time; " + setup + "print('started'); time.sleep(60)",
+            ],
+            stdout=subprocess.PIPE,
+            start_new_session=True,
+        )
+        processes.append(child)
+        assert select.select([child.stdout], [], [], 5)[0]
+        assert child.stdout.readline() == b"started\n"
+        wait = child.wait
+
+        def tracked_wait(timeout=None):
+            waits.append((child.pid, timeout))
+            return wait(timeout=timeout)
+
+        monkeypatch.setattr(child, "wait", tracked_wait)
+        return child
+
+    monkeypatch.setattr(adapter.os, "killpg", send)
+    monkeypatch.setattr(adapter, "atomic", write)
+    handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+    try:
+        with pytest.raises(RuntimeError, match="Dependency loss: graceful stop incomplete"):
+            adapter.supervise(start)
+
+        recorder, web = processes
+        assert signals == [(recorder.pid, signal.SIGTERM), (web.pid, signal.SIGTERM)]
+        assert [pid for pid, _ in waits] == [recorder.pid, web.pid]
+        assert 0 < waits[0][1] <= adapter.CHILD_STOP_TIMEOUT
+        assert waits[1][1] == 0
+        assert recorder.poll() is None and web.poll() == -signal.SIGTERM
+        assert [item["phase"] for item in states] == [
+            "recorder_starting",
+            "dependency_draining",
+            "stop_incomplete",
+        ]
+        final = adapter.read(adapter.STATE)
+        assert final["ready"] is False and final["children"] == [recorder.pid]
+    finally:
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)
+        for child in processes:
+            if child.poll() is None:
+                killpg(child.pid, signal.SIGKILL)
+                child.wait(timeout=5)
+            child.stdout.close()
