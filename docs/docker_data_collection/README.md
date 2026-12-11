@@ -33,3 +33,5 @@ cd "$host_dir"
 ![CRUZR 历史开机、自检及采集流程](assets/boot-to-data-collection.png)
 
 [原厂 PICO 遥操调用链](PICO_TELEOP.md)
+
+[uv 原生离线入口](UV.md)
