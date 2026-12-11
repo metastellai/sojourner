@@ -16,3 +16,4 @@ page, and update it when the plan changes.
 - [003-data-collection-terminology.md](003-data-collection-terminology.md)
 
 - [004-reviewed-data-collection.md](004-reviewed-data-collection.md)
+- [005-passive-data-collection.md](005-passive-data-collection.md)

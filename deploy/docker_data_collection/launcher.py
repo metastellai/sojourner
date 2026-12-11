@@ -76,11 +76,10 @@ def load_approval(path=None):
         metadata = directory.stat()
         if not stat.S_ISDIR(metadata.st_mode) or metadata.st_uid != 0 or metadata.st_mode & 0o022:
             raise ValueError(f"Approval ancestor is not administrator-controlled: {directory}")
-    with path.open("rb") as stream:
-        metadata = os.fstat(stream.fileno())
-        if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0 or metadata.st_mode & 0o022:
-            raise ValueError("Approval file is not administrator-controlled")
-        return validate_approval(json.load(stream))
+    metadata = path.stat()
+    if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0 or metadata.st_mode & 0o022:
+        raise ValueError("Approval file is not administrator-controlled")
+    return validate_approval(json.loads(path.read_bytes()))
 
 
 def bundle_folder(root, role):
@@ -184,16 +183,16 @@ class ProfileImports:
         return None
 
 
-def use_profile(label, *, fixture=False):
+def use_profile(label, *, fixture=False, verified_files=None):
     folder = bundle_folder(ROOT, label)
     for current in sys.meta_path:
         if isinstance(current, ProfileImports):
             if current.role == (label, folder, fixture):
                 return
             raise RuntimeError("Cannot switch external profile in an existing process")
-    finder = ProfileImports(
-        folder, verify_release_profile(folder, label, load_approval()), fixture=fixture
-    )
+    if verified_files is None:
+        verified_files = verify_release_profile(folder, label, load_approval())
+    finder = ProfileImports(folder, verified_files, fixture=fixture)
     finder.role = (label, folder, fixture)
     cached = [
         name
@@ -231,6 +230,8 @@ def data_collection_contract(approval=None):
         "profile": "native_raw_manual_b",
         "approved_release": approval.get("release_id"),
         "recorder_source_sha256": qualified.get("recorder_source_sha256"),
+        "expected_guard_sha256": qualified.get("guard_sha256"),
+        "expected_robot_app_image": qualified.get("robot_app_image"),
         "qualified_adapter_baseline": qualified.get("sdk"),
         "observed_vendor_runtime": approval.get("observed_runtime"),
         "observed_runtime_ABI": "UNVERIFIED",
@@ -564,7 +565,7 @@ def supervise(start_child=None, *, health_check, supervisor_identity=None):
 def fixture():
     require_fixture()
     mark_fixture_data()
-    use_profile("recorder", fixture=True)
+    use_profile("recorder", fixture=True, verified_files=verify_sources()["recorder"])
     import tempfile
 
     import isolated_recording

@@ -1,6 +1,7 @@
 # 0001: Keep the portable data collection host separate from robot control
 
-Status: proposed in this PR; runtime qualification remains separate.
+Historical proposal. The current offline access and approval boundary is documented in
+[passive capture](../docker_data_collection/PASSIVE_CAPTURE.md).
 
 The portable entry packages the fixed production recorder/web profiles through explicitly supplied
 external build inputs. Robot boards, factory self-check, robot_app, private SDK/model binaries and
