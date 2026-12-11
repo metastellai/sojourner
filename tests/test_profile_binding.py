@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -67,7 +68,7 @@ def test_profile_rejects_changes(profile, change):
         web.rename(payload)
         web.symlink_to(payload)
     with pytest.raises(RuntimeError):
-        adapter.verify_profile(folder, pin)
+        adapter.verify_profile(folder, pin["origin_sha256"])
 
 
 def test_import_uses_verified_origin_even_with_same_name_on_search_path(profile, tmp_path):
@@ -82,7 +83,7 @@ adapter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(adapter)
 folder = pathlib.Path(sys.argv[2])
 sys.path.insert(0, sys.argv[4])
-files = adapter.verify_profile(folder, {"origin_sha256": sys.argv[3]})
+files = adapter.verify_profile(folder, sys.argv[3])
 sys.meta_path.insert(0, adapter.ProfileImports(folder, files))
 import cruzr_pico.web
 assert pathlib.Path(cruzr_pico.web.__file__) == folder / "src/cruzr_pico/web.py"
@@ -105,7 +106,7 @@ assert cruzr_pico.web.IDENTITY == "pinned-web"
 
 def test_second_spawn_failure_reaps_first_and_marks_failed(tmp_path, monkeypatch):
     monkeypatch.setattr(adapter, "verify_sources", lambda: None)
-    monkeypatch.setattr(adapter, "doctor", lambda: {"ok": True})
+
     monkeypatch.setattr(adapter, "DATA", tmp_path)
     monkeypatch.setattr(adapter, "STATE", tmp_path / "status.json")
     child = None
@@ -123,7 +124,7 @@ def test_second_spawn_failure_reaps_first_and_marks_failed(tmp_path, monkeypatch
     handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
     try:
         with pytest.raises(OSError, match="second spawn"):
-            adapter.supervise(spawn)
+            adapter.supervise(spawn, health_check=lambda: {"ok": True})
         assert child.poll() == -signal.SIGTERM
         assert adapter.read(adapter.STATE)["phase"] == "failed"
         assert adapter.read(adapter.STATE)["ready"] is False
@@ -146,11 +147,12 @@ def test_web_defaults_and_external_acknowledgement():
 
 
 def test_dependency_loss_drains_without_touching_existing_data(tmp_path, monkeypatch):
+    verify = Mock()
     data = tmp_path / "episodes"
     data.mkdir()
     session = data / "session.json"
     session.write_text('{"phase":"recording","data_complete":false}')
-    monkeypatch.setattr(adapter, "verify_sources", lambda: None)
+    monkeypatch.setattr(adapter, "verify_sources", verify)
     monkeypatch.setattr(adapter, "DATA", tmp_path)
     monkeypatch.setattr(adapter, "STATE", tmp_path / "status.json")
     monkeypatch.setattr(adapter, "DEPENDENCY_CHECK_INTERVAL", 0)
@@ -171,11 +173,11 @@ def test_dependency_loss_drains_without_touching_existing_data(tmp_path, monkeyp
         processes.append(child)
         return child
 
-    monkeypatch.setattr(adapter, "doctor", doctor)
     monkeypatch.setattr(adapter, "atomic", lambda _path, value: states.append(value))
     handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
     try:
-        adapter.supervise(start)
+        adapter.supervise(start, health_check=doctor)
+        verify.assert_called_once_with()
         assert [item["phase"] for item in states] == [
             "recorder_starting",
             "dependency_draining",
@@ -200,7 +202,7 @@ def test_dependency_timeout_signals_once_and_reports_only_survivors(tmp_path, mo
     monkeypatch.setattr(adapter, "DEPENDENCY_CHECK_INTERVAL", 0)
     monkeypatch.setattr(adapter, "CHILD_STOP_TIMEOUT", 0.15)
     checks = iter((True, False))
-    monkeypatch.setattr(adapter, "doctor", lambda: {"ok": next(checks)})
+
     processes = []
     signals = []
     waits = []
@@ -245,7 +247,7 @@ def test_dependency_timeout_signals_once_and_reports_only_survivors(tmp_path, mo
     handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
     try:
         with pytest.raises(RuntimeError, match="Dependency loss: graceful stop incomplete"):
-            adapter.supervise(start)
+            adapter.supervise(start, health_check=lambda: {"ok": next(checks)})
 
         recorder, web = processes
         assert signals == [(recorder.pid, signal.SIGTERM), (web.pid, signal.SIGTERM)]

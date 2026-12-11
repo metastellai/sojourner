@@ -1,8 +1,5 @@
 {
   "schema": "sojourner_data_collection_host_v1",
-  "installed_sdk": "0.3.0",
-  "target_sdk": "0.4.1",
-  "note": "0.4.1 is a target, NOT qualified. This config cannot override actual external identity checks. Set host dependencies before live up.",
   "web_host": "127.0.0.1",
   "web_port": 8878,
   "web_external_access_approved": false

@@ -10,7 +10,7 @@ compose() { docker compose --env-file .env -f compose.yaml "$@"; }
 case "${1:-help}" in
   init)
     umask 077
-    mkdir -p config data/episodes ssh test-data
+    mkdir -p config data/episodes test-data
     [[ -f config/host.json ]] || cp config.example/host.json config/host.json
     [[ -f config/dds.xml ]] || cp config.example/dds.xml config/dds.xml
     if [[ ! -f .env ]]; then
@@ -20,14 +20,14 @@ case "${1:-help}" in
         exit 2
       fi
       printf "DATA_COLLECTION_UID=%s\nDATA_COLLECTION_GID=%s\n" "$(id -u)" "$(id -g)" > .env
-      printf "DATA_COLLECTION_DATA_DIR='%s/data'\nDATA_COLLECTION_CONFIG_DIR='%s/config'\nDATA_COLLECTION_SSH_DIR='%s/ssh'\nDATA_COLLECTION_NATIVE_HOST_DIR='/srv/cruzr-host/native-input'\nDATA_COLLECTION_TEST_DATA_DIR='%s/test-data'\n" "$PWD" "$PWD" "$PWD" "$PWD" >> .env
+      printf "DATA_COLLECTION_DATA_DIR='%s/data'\nDATA_COLLECTION_CONFIG_DIR='%s/config'\nDATA_COLLECTION_TEST_DATA_DIR='%s/test-data'\n" "$PWD" "$PWD" "$PWD" >> .env
     fi
-    echo 'Review .env, config/host.json, config/dds.xml and dedicated SSH files. No service started.' ;;
+    echo 'Review .env, config/host.json, config/dds.xml. No service started.' ;;
   import)
     sha256sum -c SHA256SUMS
     gzip -dc images/cruzr-data-collection-host.docker.tar.gz | docker load
     check_image ;;
-  up) check_image; compose up -d --no-build ;;
+  up) echo 'Live collection blocked. Run doctor for offline diagnostics.' >&2; exit 2 ;;
   stop) compose stop --timeout 90 ;;
   down) compose down --timeout 90 ;;
   status) compose ps; compose exec -T data-collection /usr/bin/python3 -c 'from pathlib import Path; print(Path("/data/portable-status.json").read_text())' ;;
@@ -35,8 +35,11 @@ case "${1:-help}" in
   doctor) check_image; compose run --rm --no-deps data-collection doctor ;;
   contract) check_image; compose run --rm --no-deps data-collection contract ;;
   inspect) check_image; compose run --rm --no-deps data-collection inspect "/data/episodes/${2:?Set episode directory name}" ;;
+  direct-probe)
+    check_image
+    docker compose --env-file .env -f compose.fixture.yaml run --rm --no-deps data-collection direct-probe ;;
   fixture-test)
     check_image
     docker compose --env-file .env -f compose.fixture.yaml up --no-build --abort-on-container-exit --exit-code-from data-collection ;;
-  *) echo 'Usage: ./data-collection init | import | up | status | logs | stop | down | doctor | contract | inspect EPISODE | fixture-test' ;;
+  *) echo 'Usage: ./data-collection init | import | up | status | logs | stop | down | doctor | contract | inspect EPISODE | fixture-test | direct-probe' ;;
 esac

@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-EXPECTED = {"/data": False, "/config": True, "/host-native": True, "/run/ssh": True}
+EXPECTED = {"/data": False, "/config": True}
 FIXTURE = r"""
 import errno,json,os,sqlite3
 from pathlib import Path
@@ -18,7 +18,7 @@ p=Path('/data/episodes/mount-fixture');p.mkdir(parents=True,exist_ok=True)
 c=sqlite3.connect(p/'fixture.db3')
 c.execute('CREATE TABLE IF NOT EXISTS fixture (value TEXT)')
 c.execute('INSERT INTO fixture VALUES (?)',('SIMULATION_ONLY',));c.commit();c.close()
-for target in ['/config','/host-native','/run/ssh']:
+for target in ['/config']:
  try:Path(target,'must_not_write').write_text('should not succeed')
  except OSError as e:assert e.errno in (errno.EROFS,errno.EACCES)
  else:raise AssertionError('required read-only bind is writable: '+target)

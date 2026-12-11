@@ -53,3 +53,5 @@ uv run sojourner-data-collection --root /srv/cruzr-data-collection inspect \
 
 缺配置、缺 guard 身份或未知 ABI 会明确报告；doctor 非就绪返回非零，不从服务 active 推导成功。
 本轮现场原始证据仅保留于私有仓库，公开仓库不含站点日志/设备标识/数据。
+
+当前 shell-free 路径的实采缺项和隔离诊断见 [被动采集](docker_data_collection/PASSIVE_CAPTURE.md)。

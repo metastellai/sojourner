@@ -1,12 +1,11 @@
 name: cruzr-data-collection
 services:
   data-collection:
+    command: [supervise]
     image: ${DATA_COLLECTION_IMAGE:?Set immutable image from IMAGE.env}
     pull_policy: never
     user: "${DATA_COLLECTION_UID:-1000}:${DATA_COLLECTION_GID:-1000}"
-    network_mode: host
-    pid: host
-    userns_mode: host
+    network_mode: none
     ipc: private
     read_only: true
     cap_drop: [ALL]
@@ -18,8 +17,8 @@ services:
     mem_limit: 3g
     cpus: 2
     environment:
-      ROS_DOMAIN_ID: "0"
-      ROS_LOCALHOST_ONLY: "0"
+      ROS_DOMAIN_ID: "193"
+      ROS_LOCALHOST_ONLY: "1"
       RMW_IMPLEMENTATION: rmw_fastrtps_cpp
       FASTRTPS_DEFAULT_PROFILES_FILE: /config/dds.xml
     volumes:
@@ -29,14 +28,6 @@ services:
       - type: bind
         source: ${DATA_COLLECTION_CONFIG_DIR:?Set host config directory}
         target: /config
-        read_only: true
-      - type: bind
-        source: ${DATA_COLLECTION_NATIVE_HOST_DIR:?Set guarded host input backend state root}
-        target: /host-native
-        read_only: true
-      - type: bind
-        source: ${DATA_COLLECTION_SSH_DIR:?Set dedicated SSH key and known_hosts directory}
-        target: /run/ssh
         read_only: true
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=256m,mode=1777

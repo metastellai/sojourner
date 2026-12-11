@@ -10,10 +10,11 @@ DOCS = ROOT / "docs" / "docker_data_collection"
 
 
 def test_original_png_and_relative_readme_link():
-    lock = json.loads((MODULE / "external-inputs.lock.json").read_text())
     png = DOCS / "assets" / "boot-to-data-collection.png"
-    assert hashlib.sha256(png.read_bytes()).hexdigest() == lock["png_sha256"]
-    assert png.stat().st_size == lock["png_bytes"]
+    assert hashlib.sha256(png.read_bytes()).hexdigest() == (
+        "2315f762397a1c8b79d3b43d651f61ace54426385728ac4400be900b06927578"
+    )
+    assert png.stat().st_size == 1635189
     assert (
         "(docs/docker_data_collection/assets/boot-to-data-collection.png)"
         in (ROOT / "README.md").read_text()
@@ -30,20 +31,14 @@ def test_linux_mount_receipt_retains_runtime_evidence():
     assert receipt["host_sqlite_direct_open"]
 
 
-def test_renamed_compose_config_matches_published_validation():
-    receipt = json.loads((DOCS / "compose-config-validation.json").read_text())
-    historical = json.loads((DOCS / "mount-validation.json").read_text())
-    assert receipt["equivalent_after_renames"]
-    assert (
-        receipt["compose_sha256"]
-        == hashlib.sha256((MODULE / "compose.yaml").read_bytes()).hexdigest()
-    )
-    assert (
-        receipt["env_example_sha256"]
-        == hashlib.sha256((MODULE / ".env.example").read_bytes()).hexdigest()
-    )
-    assert receipt["bind_read_only"] == historical["bind_read_only"]
-    assert receipt["root_read_only"] == historical["root_read_only"]
+def test_current_compose_has_no_host_shell_or_network_access():
+    fixture = (MODULE / "compose.fixture.yaml").read_text()
+    compose = (MODULE / "compose.yaml").read_text()
+    for text in (fixture, compose):
+        assert "network_mode: none" in text
+        for forbidden in ("pid: host", "userns_mode: host", "/run/ssh", "docker.sock", ".ssh"):
+            assert forbidden not in text
+    assert "target: /config\n        read_only: true" in compose
 
 
 def test_source_only_delivery_has_no_runtime_artifacts_or_real_env():
