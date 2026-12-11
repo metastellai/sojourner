@@ -6,3 +6,5 @@ description.
 
 Copy [000-template.md](000-template.md) to `NNN-short-title.md`. Keep it to about a
 page, and update it when the plan changes.
+
+- [005-passive-data-collection.md](005-passive-data-collection.md)

@@ -270,3 +270,13 @@ def test_dependency_timeout_signals_once_and_reports_only_survivors(tmp_path, mo
                 killpg(child.pid, signal.SIGKILL)
                 child.wait(timeout=5)
             child.stdout.close()
+
+
+def test_import_rehashes_loaded_python_bytes(profile):
+    folder, pin = profile
+    files = adapter.verify_profile(folder, pin["origin_sha256"])
+    finder = adapter.ProfileImports(folder, files)
+    spec = finder.find_spec("cruzr_pico.web")
+    (folder / "src/cruzr_pico/web.py").write_text("synthetic tamper after scan")
+    with pytest.raises(RuntimeError, match="Source identity differs"):
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
