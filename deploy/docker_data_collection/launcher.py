@@ -554,7 +554,9 @@ def supervise(start_child=None, *, health_check, supervisor_identity=None):
             if children and not drain_attempted:
                 drain_children("draining", children, supervisor_identity)
         finally:
-            write_shutdown_state("stop_incomplete" if children else phase, children, supervisor_identity)
+            write_shutdown_state(
+                "stop_incomplete" if children else phase, children, supervisor_identity
+            )
     if children:
         raise RuntimeError("Graceful stop incomplete; preserve data and inspect session.json")
 

@@ -1,5 +1,8 @@
 # 0002: Native uv data collection shares the existing recorder adapter
 
+The original path and SSH details below describe the historical proposal. See the current
+[uv offline entry](../docker_data_collection/UV.md).
+
 Status: proposed; independent review before merge.
 
 The repository is a uv/just Python project. Provide a real packaged host CLI rather than

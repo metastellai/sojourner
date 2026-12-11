@@ -26,7 +26,6 @@ packages = ["template", "sojourner_data_collection"]
 # Whitelist only source/templates; never force-include runtime config, keys or data.
 [tool.hatch.build.targets.wheel.force-include]
 "deploy/docker_data_collection/launcher.py" = "sojourner_data_collection/_assets/launcher.py"
-"deploy/docker_data_collection/external-inputs.lock.json" = "sojourner_data_collection/_assets/external-inputs.lock.json"
 "deploy/docker_data_collection/fixture_dds.xml" = "sojourner_data_collection/_assets/fixture_dds.xml"
 "deploy/docker_data_collection/config.example/dds.xml" = "sojourner_data_collection/_assets/config.example/dds.xml"
 

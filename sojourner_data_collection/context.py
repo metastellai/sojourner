@@ -28,7 +28,7 @@ def load(root):
     value = json.loads(path.read_text())
     if value.get("schema") not in {SCHEMA, LEGACY_SCHEMA}:
         raise ValueError("Not an initialized uv data collection config")
-    for name in ["bundle_root", "data_root", "native_input_root", "ros_prefix", "ssh_dir"]:
+    for name in ["bundle_root", "data_root", "ros_prefix"]:
         if not Path(value[name]).is_absolute():
             raise ValueError(name + " must be an absolute host path")
     return value
@@ -36,7 +36,7 @@ def load(root):
 
 def initialize(root):
     root.mkdir(parents=True, exist_ok=True)
-    for name in ["config", "run", "logs", "ssh", "data/episodes"]:
+    for name in ["config", "run", "logs", "data/episodes"]:
         (root / name).mkdir(parents=True, exist_ok=True, mode=0o700)
     path = root / "config/host.json"
     if not path.exists():
@@ -44,17 +44,13 @@ def initialize(root):
             path,
             {
                 "schema": SCHEMA,
-                "installed_sdk": "0.3.0",
-                "target_sdk": "0.4.1",
                 "bundle_root": "/srv/vendor/capture-fixed-source",
                 "data_root": str(root / "data"),
-                "native_input_root": "/srv/cruzr-host/native-input",
                 "ros_prefix": "/opt/ros/humble",
                 "interface_roots": [
                     "/srv/vendor/ros-interfaces/install",
                     "/srv/vendor/imu-interfaces/install",
                 ],
-                "ssh_dir": str(root / "ssh"),
                 "web_host": "127.0.0.1",
                 "web_external_access_approved": False,
                 "web_port": 8878,
@@ -66,7 +62,7 @@ def initialize(root):
     return {"initialized": True, "root": str(root), "config": str(path), "started": False}
 
 
-def environment(root, cfg, *, fixture=False):
+def environment(root, cfg):
     env = os.environ.copy()
     prefixes = [Path(cfg["ros_prefix"])]
     for base in cfg.get("interface_roots", []):
@@ -97,19 +93,17 @@ def environment(root, cfg, *, fixture=False):
             "AMENT_PREFIX_PATH": os.pathsep.join(map(str, prefixes)),
             "ROS_DISTRO": "humble",
             "ROS_PYTHON_VERSION": "3",
-            "ROS_DOMAIN_ID": "193" if fixture else "0",
-            "ROS_LOCALHOST_ONLY": "1" if fixture else "0",
+            "ROS_DOMAIN_ID": "193",
+            "ROS_LOCALHOST_ONLY": "1",
             "RMW_IMPLEMENTATION": "rmw_fastrtps_cpp",
-            "FASTRTPS_DEFAULT_PROFILES_FILE": str(asset("fixture_dds.xml"))
-            if fixture
-            else str(root / "config/dds.xml"),
+            "FASTRTPS_DEFAULT_PROFILES_FILE": str(asset("fixture_dds.xml")),
             "ROS_HOME": str(root / "run/ros"),
             "ROS_LOG_DIR": str(root / "logs/ros"),
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONUNBUFFERED": "1",
         }
     )
-    env.pop("CRUZR_DATA_COLLECTION_FIXTURE", None)
-    if fixture:
-        env["CRUZR_DATA_COLLECTION_FIXTURE"] = "1"
+    for name in ("SSH_AUTH_SOCK", "SSH_AGENT_PID", "GIT_SSH", "GIT_SSH_COMMAND"):
+        env.pop(name, None)
+    env["CRUZR_DATA_COLLECTION_FIXTURE"] = "1"
     return env
