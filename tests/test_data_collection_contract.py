@@ -17,7 +17,14 @@ def adapter():
 
 
 def test_contract_separates_runtime_sdk_and_acceptance():
-    c = adapter().data_collection_contract()
+    m = adapter()
+    c = m.data_collection_contract(
+        {
+            "observed_runtime": "0.4.0",
+            "target_sdk": "0.4.1",
+            "qualified": {"sdk": "0.3.0"},
+        }
+    )
     assert c["observed_vendor_runtime"] == "0.4.0"
     assert c["target_sdk"] == "0.4.1"
     assert c["runtime_to_sdk_version_mapping"] == "UNVERIFIED"
@@ -71,9 +78,9 @@ def test_doctor_missing_guard_identity_is_reported_not_crashed(monkeypatch):
     m = adapter()
     monkeypatch.setattr(m, "read", lambda _: {"schema": m.HOST_SCHEMA, "installed_sdk": "0.3.0"})
     monkeypatch.setattr(m, "verify_sources", lambda: True)
-    monkeypatch.setattr(m, "ssh", lambda *_: {"image": "factory:v0.3.0", "guard": {}})
+    monkeypatch.setattr(m, "load_approval", Mock(side_effect=FileNotFoundError))
     r = m.doctor()
-    assert "external board evidence unavailable" in r["issues"]
+    assert r["passive_evidence"]["guard_identity_and_readiness"] == "UNAVAILABLE"
     assert not r["ok"] and not r["full_chain_accepted"]
 
 

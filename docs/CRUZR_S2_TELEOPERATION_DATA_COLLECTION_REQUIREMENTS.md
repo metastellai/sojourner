@@ -66,7 +66,7 @@
 
 | 编号 | 当前实现与外部职责 | 尚未交付/待实机验证 |
 | --- | --- | --- |
-| BOOT-01 | [确认工具](../deploy/docker_data_collection/confirm_external.py)登记操作者已核对的厂商自检结果；[doctor](../deploy/docker_data_collection/launcher.py)将确认与当前双板 boot 绑定。 | 没有官方自检结果自动查询；不因 SSH 或容器 active 判定自检通过。厂商失败原因仍在外部控制中心查看。 |
+| BOOT-01 | [doctor](../deploy/docker_data_collection/launcher.py) 报告缺少当前双板 boot 与厂商自检的被动证据。 | 没有官方自检结果自动查询；不因 SSH 或容器 active 判定自检通过。厂商失败原因仍在外部控制中心查看。 |
 | BOOT-02 | [监督器](../deploy/docker_data_collection/launcher.py)检查固定源/URDF、部分 robot_app/guard 身份、输入后端状态和自检登记，启动 recorder/web，输出待机状态。uv CLI另检查 Python/ROS 依赖。 | 没有覆盖所有相机、输入帧、控制资源和时钟的统一实时验收面板；ready 不等于整链跑通。 |
 | CTRL-01 | [共同合同](DATA_COLLECTION_CONTRACT.md)声明 vendor .so/manipulation_controller；包装不产生运动命令、不切 SDK，不实现 IK/FK。 | 真实执行器资源独占、实际加载身份与回放/推理接入资格须由外部控制链核实；采集待机不能证明这些。 |
 | CTRL-02 | 仅保留产品要求与外部 guard 身份检查；公开入口不包含五类接续写入器或待上线包。 | 五类行为全部待对应正式包上线与实机验收，当前代码不宣称已自动接续。 |
@@ -85,13 +85,13 @@
 | 项目 | Docker Compose | uv 宿主原生 |
 | --- | --- | --- |
 | 使用说明 | [Docker README](docker_data_collection/README.md)、[部署 README](../deploy/docker_data_collection/README.md) | uv host guide |
-| 入口 | [data collection](../deploy/docker_data_collection/data-collection)：init、import、up、status、doctor、contract、inspect、stop/down | CLI：init、doctor、confirm-external、run、status、contract、inspect、stop |
+| 入口 | [data collection](../deploy/docker_data_collection/data-collection) 提供初始化和离线诊断 | uv 提供共享诊断与独立 fixture |
 | 配置 | [.env 示例](../deploy/docker_data_collection/.env.example)、[host.json](../deploy/docker_data_collection/config.example/host.json)、dds.xml；配置目录挂载 /config RO | context生成 root/config/host.json；runtime按字段映射固定源、消息层及原生输入 |
 | 固定源 | 经批准构建进镜像的 profiles/recorder、profiles/web、native_p6000；不从 Git 自动下载厂商输入 | bundle_root 中相同三个目录及唯一模型，来源只读；ROS/接口 install 层由宿主提供 |
 | 数据 | DATA_COLLECTION_DATA_DIR → /data RW，段位于 /data/episodes | data_root/episodes，直接由运行用户写宿主文件 |
-| 输入/SSH | DATA_COLLECTION_NATIVE_HOST_DIR → /host-native RO；DATA_COLLECTION_SSH_DIR → /run/ssh RO | native_input_root、ssh_dir 为宿主原生路径，按输入服务权限与专用 SSH 权限接入 |
+| 外部输入 | 仅独立批准的软件包，采集接口待资格验证 | 相同批准规则，使用宿主 ROS install 层 |
 | 权限与依赖 | [Compose](../deploy/docker_data_collection/compose.yaml)普通 UID/GID、只读根、host network/PID、private IPC；没有 Pico USB 或 Docker socket 挂载 | Linux/amd64、系统 Python 3.10、ROS Humble、消息/共享库 ABI；uv 不提供设备驱动、Pico 后端或 ROS 发行版 |
-| 就绪 | doctor 在独立容器做有界只读检查；health/status 只表示采集前置和进程 | doctor 默认本地离线；doctor --external 才核对双板；run 仍检查外部前置 |
+| 就绪 | 当前实采阻塞 | 进程状态与实采资格单独报告 |
 | 起停/收尾 | 人工宿主 Start + 真右 B；data collection stop 给 90 秒，监督器等待子进程收尾最多 70 秒 | 同一固定录制合同；stop 只通知身份匹配的本监督进程，等待收尾后再关机 |
 
 宿主示例路径、UID/GID 与实际 Compose 绑定关系见 [挂载验证回执](docker_data_collection/TEST_RECEIPT.md)。数据目录必须归运行用户可读写，专用密钥目录 0700、私钥 0600；只读输入目录/socket 仍须允许容器用户按现役协议访问。重建不会删除 bind 数据，宿主同用户可直接打开；这不等于强制断电后数据库必然完整。

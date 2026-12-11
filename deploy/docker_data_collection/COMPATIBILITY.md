@@ -1,6 +1,9 @@
-# Compatibility
+# Runtime compatibility
 
-See the [external dependency and ABI matrix](../../docs/docker_data_collection/DEPENDENCIES.md).
-Current fixed production inputs use the audited SDK v0.3.0 contract. SDK v0.4.1 is a target,
-not a qualified replacement. Vendor SDK/model binaries and site snapshots are not distributed.
-The container waits for external prerequisites; it does not upgrade or restore robot services.
+The historical qualified adapter profile used SDK **0.3.0**. The observed vendor runtime
+version **0.4.0** and target SDK **0.4.1** describe separate facts. Neither certifies
+the ROS, guard or reader ABI. The current shell-free path blocks live capture for every
+version while passive identity and transport evidence are missing.
+
+[Approval and build inputs](../../docs/docker_data_collection/DEPENDENCIES.md) ·
+[Evidence and missing interfaces](../../docs/docker_data_collection/PASSIVE_CAPTURE.md)

@@ -3,7 +3,6 @@
 import concurrent.futures
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -40,7 +39,6 @@ for p in [
     "/usr/bin/python3.10",
     "/bin/bash",
     "/usr/bin/env",
-    "/usr/bin/ssh",
     "/usr/bin/nice",
     "/usr/bin/timeout",
     "/usr/bin/sha256sum",
@@ -77,12 +75,8 @@ for p in [
     "data",
     "config",
     "run",
-    "host-native",
-    "home/collector/.ssh",
+    "home/collector",
     "opt/data-collection",
-    "etc/ssh",
-    "home/ubuntu/miaoyi",
-    "home/ubuntu/zihan/data/cruzr_pico",
 ]:
     (OUT / p).mkdir(parents=True, exist_ok=True)
 (OUT / "tmp").chmod(0o1777)
@@ -92,14 +86,6 @@ for p in [
 (OUT / "etc/group").write_text("root:x:0:\ncollector:x:1000:\n")
 (OUT / "etc/nsswitch.conf").write_text("passwd: files\ngroup: files\nhosts: files dns\n")
 (OUT / "etc/os-release").write_text(Path("/etc/os-release").read_text())
-(OUT / "etc/ssh/ssh_config").write_text(
-    "Host *\n  BatchMode yes\n  StrictHostKeyChecking yes\n"
-    "  UserKnownHostsFile /run/ssh/known_hosts\n"
-    "  IdentityFile /run/ssh/id_ed25519\n  IdentitiesOnly yes\n"
-    "  ConnectTimeout 4\n  ServerAliveInterval 3\n  ServerAliveCountMax 2\n"
-)
-os.symlink("/host-native", OUT / "home/ubuntu/miaoyi/cruzr_native_manipulation")
-os.symlink("/data/episodes", OUT / "home/ubuntu/zihan/data/cruzr_pico/episodes")
 manifest = {
     str(p.relative_to(OUT)): hashlib.sha256(p.read_bytes()).hexdigest()
     for p in sorted(OUT.rglob("*"))
