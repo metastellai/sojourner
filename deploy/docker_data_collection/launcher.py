@@ -409,6 +409,9 @@ def restrict_web_jobs(console):
 
 def web():
     require_fixture()
+    host, port = listen_config(read(CONFIG / "host.json"))
+    if not ipaddress.IPv4Address(host).is_loopback:
+        raise SystemExit("Fixture web listener requires loopback")
     use_profile("web")
     # Original dashboard's remote status query is replaced with the supervisor's read-only snapshot.
     import cruzr_pico.native_dashboard_status as status
@@ -418,7 +421,7 @@ def web():
     from cruzr_pico.web import Console, serve
 
     restrict_web_jobs(Console)
-    serve(DATA / "episodes", *listen_config(read(CONFIG / "host.json")))
+    serve(DATA / "episodes", host, port)
 
 
 def stop_children(children):
