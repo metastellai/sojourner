@@ -1,0 +1,6 @@
+{
+  "schema": "sojourner_data_collection_host_v1",
+  "web_host": "127.0.0.1",
+  "web_port": 8878,
+  "web_external_access_approved": false
+}

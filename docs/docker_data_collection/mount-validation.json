@@ -1,0 +1,20 @@
+{
+  "schema": "sojourner_portable_mount_fixture_v1",
+  "passed": true,
+  "compose_sha256": "64618aa6289a38073cc3e272a21b57edcfc7a3a8552dc6bd12a1a95b638ecad6",
+  "env_example_sha256": "1cb47c4dbea2f646ffba5441054c52f9f8ec2da32141621c2040da7501480f6f",
+  "bind_read_only": {
+    "/data": false,
+    "/config": true,
+    "/host-native": true,
+    "/run/ssh": true
+  },
+  "root_read_only": true,
+  "host_owner_matches": true,
+  "host_sqlite_direct_open": true,
+  "rows_after_recreate": 2,
+  "rows_after_down": 2,
+  "distinct_containers": true,
+  "fixture_scope": "synthetic SQLite and RO writes; not a real recorder or hardware test",
+  "isolation": "network=none, default private PID, no real credentials/devices"
+}

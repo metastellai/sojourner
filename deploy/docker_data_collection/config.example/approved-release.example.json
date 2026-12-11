@@ -1,0 +1,19 @@
+{
+  "schema": "sojourner_approved_release_v1",
+  "release_id": "",
+  "base_image_id": "",
+  "canonical_urdf_sha256": "",
+  "profiles": {
+    "recorder": "",
+    "web": "",
+    "host_native": ""
+  },
+  "qualified": {
+    "sdk": "",
+    "robot_app_image": "",
+    "guard_sha256": "",
+    "recorder_source_sha256": ""
+  },
+  "observed_runtime": "",
+  "target_sdk": ""
+}

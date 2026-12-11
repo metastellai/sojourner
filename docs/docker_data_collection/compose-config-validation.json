@@ -1,0 +1,13 @@
+{
+  "scope": "compose config resolution and equivalence to the previously tested mount wiring; containers were not run in this check",
+  "compose_sha256": "228cd325d037266261cc094994206f5ca0a33cbb4b5356be8418fa2950401527",
+  "env_example_sha256": "486ddbe01177c54bc0391e2eb23e264f9b1a10784ec9fc9f61744b56f9bc6b1b",
+  "equivalent_after_renames": true,
+  "root_read_only": true,
+  "bind_read_only": {
+    "/data": false,
+    "/config": true,
+    "/host-native": true,
+    "/run/ssh": true
+  }
+}
