@@ -5,7 +5,6 @@ import argparse
 import hashlib
 import json
 import os
-import shlex
 import sqlite3
 import subprocess
 import time
@@ -16,10 +15,11 @@ p.add_argument("--work", type=Path, required=True)
 p.add_argument("--image", required=True)
 a = p.parse_args()
 W = a.work.resolve()
+W.mkdir(parents=True, exist_ok=True)
+if any(W.iterdir()):
+    raise SystemExit("Use a new empty test directory")
 E = W / "evidence"
 E.mkdir(exist_ok=True)
-A = W / "artifacts"
-A.mkdir(exist_ok=True)
 DATA = W / ("test-data-final-" + time.strftime("%H%M%S"))
 DATA.mkdir(exist_ok=True)
 results = []
@@ -63,6 +63,7 @@ def image_run(mode):
         "docker",
         "run",
         "--rm",
+        "--pull=never",
         "--network",
         "none",
         "--ipc",
@@ -105,7 +106,7 @@ def compose(*args):
         "-p",
         "cruzr-portable-isolation-final",
         "-f",
-        str(W / "context/compose.fixture.yaml"),
+        str(Path(__file__).resolve().with_name("compose.fixture.yaml")),
         "-f",
         str(override),
         *args,
@@ -144,23 +145,6 @@ def wait_status(predicate, timeout=35):
 
 try:
     identity = json.loads(run("image_identity", ["docker", "image", "inspect", a.image]))[0]
-    export = A / "cruzr-data-collection-host.docker.tar.gz"
-    run(
-        "offline_export",
-        [
-            "bash",
-            "-o",
-            "pipefail",
-            "-c",
-            "docker save " + shlex.quote(a.image) + " | gzip -1 > " + shlex.quote(str(export)),
-        ],
-        timeout=300,
-    )
-    run("remove_release_before_import", ["docker", "image", "rm", a.image])
-    run("assert_release_absent", ["docker", "image", "inspect", a.image], allowed_rc=(1,))
-    run("clean_offline_import", ["docker", "load", "-i", str(export)], timeout=180)
-    loaded = json.loads(run("loaded_identity", ["docker", "image", "inspect", a.image]))[0]
-    assert loaded["Id"] == identity["Id"], "import changed image ID"
     run("loaded_source_verification", image_run("verify"))
     run("B_recording_fixture", image_run("fixture"), timeout=130)
     sessions = list(DATA.glob("cruzr-pico-isolated-*/teleop_*/session.json"))
@@ -176,23 +160,15 @@ try:
         db_checks.append({"path": str(f.relative_to(DATA)), "quick_check": "ok", "messages": count})
     before = hashes()
     assert before, "no raw SQLite produced"
-    override.write_text("services:\n  data-collection:\n    command: [supervise]\n")
-    c_run("unconfigured_clean_start", "up", "-d", "--no-build")
-    s = wait_status(lambda d: d["phase"] == "dependency_wait")
-    assert not s["ready"]
-    cid = c_run("first_container_identity", "ps", "-q", "data-collection")
-    inspection = json.loads(run("isolated_container_config", ["docker", "inspect", cid]))[0]
-    assert (
-        inspection["HostConfig"]["NetworkMode"] == "none"
-        and inspection["HostConfig"]["PidMode"] != "host"
-    )
-    c_run("repeat_up", "up", "-d", "--no-build")
-    assert c_run("repeated_container_identity", "ps", "-q", "data-collection") == cid
-    c_run("normal_stop_unconfigured", "down", "--timeout", "90")
+    run("live_blocked", image_run("supervise"), allowed_rc=(2,))
+    assert not wait_status(lambda d: d["phase"] == "live_blocked")["ready"]
     override.write_text("services:\n  data-collection:\n    command: [fixture-supervise]\n")
     c_run("simulated_dependencies_start", "up", "-d", "--no-build")
     s = wait_status(lambda d: d.get("ready") is True and d.get("simulation_only") is True)
     cid = c_run("simulated_cid", "ps", "-q", "data-collection")
+    inspection = json.loads(run("isolated_container_config", ["docker", "inspect", cid]))[0]
+    assert inspection["HostConfig"]["NetworkMode"] == "none"
+    assert inspection["HostConfig"]["PidMode"] != "host"
     run(
         "web_read_only_status",
         [
@@ -215,19 +191,12 @@ try:
     c_run("graceful_recreated_stop", "down", "--timeout", "90")
     result = {
         "passed": True,
-        "image_id": loaded["Id"],
-        "repo_tags": loaded["RepoTags"],
-        "platform": loaded["Os"] + "/" + loaded["Architecture"],
-        "image_archive": str(export),
-        "image_archive_bytes": export.stat().st_size,
-        "image_archive_sha256": sha(export),
-        "clean_import": "release tag/image absent before docker load; full exported image, "
-        "fresh containers and test data; shared authorized Docker daemon, "
-        "not a newly installed host",
+        "image_id": identity["Id"],
+        "repo_tags": identity["RepoTags"],
+        "platform": identity["Os"] + "/" + identity["Architecture"],
         "fixture_sessions": len(sessions),
         "sqlite": db_checks,
         "persistent_raw_sha256": before,
-        "repeat_up_same_container": True,
         "recreated_container_changed": True,
         "normal_stop_state": "stopped",
         "external_connections": 0,

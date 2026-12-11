@@ -171,3 +171,21 @@ def test_direct_probe_reports_exact_cdr_and_unqualified_topics():
     assert rows["/mc/actuator_state"]["samples"] == 0
     assert rows["/sensor/camera/stereo/color/raw"]["error"] == "ImportError"
     assert "/unreviewed" not in rows
+
+
+def test_fixture_web_rejects_external_bind_before_import(monkeypatch):
+    monkeypatch.setenv("ROS_DOMAIN_ID", "193")
+    monkeypatch.setenv("ROS_LOCALHOST_ONLY", "1")
+    monkeypatch.setattr(
+        m,
+        "read",
+        lambda _: {
+            "web_host": "192.0.2.1",
+            "web_external_access_approved": True,
+        },
+    )
+    load = Mock()
+    monkeypatch.setattr(m, "use_profile", load)
+    with pytest.raises(SystemExit, match="requires loopback"):
+        m.web()
+    load.assert_not_called()
